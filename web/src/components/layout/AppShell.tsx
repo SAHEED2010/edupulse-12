@@ -53,8 +53,7 @@ export const NAV_ITEMS: NavItem[] = [
     title: 'Resource Planner',
     href: '/planner',
     icon: Calculator,
-    step: 'Flagship',
-    badge: 'SDG 12',
+    step: '05',
   },
   {
     title: 'Methodology',

@@ -350,27 +350,27 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                 <span className="text-[10px] font-mono text-secondary-ink">Baseline</span>
               </div>
               <div className="text-xs space-y-1.5 text-secondary-ink">
-                <div className="flex justify-between">
-                  <span>Supplied:</span>
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Supplied:</span>
                   <span className="font-semibold text-charcoal tabular-nums">
                     {newOnly.suppliedLearners.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Unmet:</span>
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Unmet:</span>
                   <span className="font-semibold text-charcoal tabular-nums">
                     {newOnly.unmetLearners.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Total Cost:</span>
-                  <span className="font-semibold text-charcoal tabular-nums">
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Total Cost:</span>
+                  <span className="font-semibold text-charcoal tabular-nums text-right">
                     {currency} {newOnly.cost.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Remaining:</span>
-                  <span className="font-semibold text-charcoal tabular-nums">
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Remaining:</span>
+                  <span className="font-semibold text-charcoal tabular-nums text-right">
                     {currency} {newOnly.remainingBudget.toLocaleString()}
                   </span>
                 </div>
@@ -386,27 +386,27 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                 <span className="text-[10px] font-mono text-secondary-ink">Stock-Capped</span>
               </div>
               <div className="text-xs space-y-1.5 text-secondary-ink">
-                <div className="flex justify-between">
-                  <span>Supplied:</span>
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Supplied:</span>
                   <span className="font-semibold text-charcoal tabular-nums">
                     {reuseOnly.suppliedLearners.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Unmet:</span>
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Unmet:</span>
                   <span className="font-semibold text-charcoal tabular-nums">
                     {reuseOnly.unmetLearners.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Total Cost:</span>
-                  <span className="font-semibold text-charcoal tabular-nums">
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Total Cost:</span>
+                  <span className="font-semibold text-charcoal tabular-nums text-right">
                     {currency} {reuseOnly.cost.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Remaining:</span>
-                  <span className="font-semibold text-charcoal tabular-nums">
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Remaining:</span>
+                  <span className="font-semibold text-charcoal tabular-nums text-right">
                     {currency} {reuseOnly.remainingBudget.toLocaleString()}
                   </span>
                 </div>
@@ -424,27 +424,27 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                 </span>
               </div>
               <div className="text-xs space-y-1.5 text-secondary-ink">
-                <div className="flex justify-between">
-                  <span>Supplied:</span>
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Supplied:</span>
                   <span className="font-bold text-forest tabular-nums">
                     {mixed.suppliedLearners.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Unmet:</span>
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Unmet:</span>
                   <span className="font-semibold text-charcoal tabular-nums">
                     {mixed.unmetLearners.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Total Cost:</span>
-                  <span className="font-semibold text-charcoal tabular-nums">
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Total Cost:</span>
+                  <span className="font-semibold text-charcoal tabular-nums text-right">
                     {currency} {mixed.cost.toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Remaining:</span>
-                  <span className="font-semibold text-charcoal tabular-nums">
+                <div className="flex justify-between items-baseline gap-2">
+                  <span className="shrink-0">Remaining:</span>
+                  <span className="font-semibold text-charcoal tabular-nums text-right">
                     {currency} {mixed.remainingBudget.toLocaleString()}
                   </span>
                 </div>
