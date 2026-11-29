@@ -16,6 +16,26 @@ import {
   formatIndicatorValue,
 } from '@/lib/data/loader';
 
+const indicatorNames: Record<string, string> = {
+  learning_adjusted_years: 'Learning-adjusted years of schooling',
+  no_formal_edu_pct: 'Population with no formal education',
+  some_formal_edu_pct: 'Population with some formal education',
+  oos_total_count: 'Out-of-school children',
+  oos_male_count: 'Out-of-school boys',
+  oos_female_count: 'Out-of-school girls',
+  oos_female_share_pct: 'Girls as a share of out-of-school children',
+  primary_ner_female: 'Primary net enrolment (female)',
+  primary_ner_male: 'Primary net enrolment (male)',
+  primary_gender_gap_pp: 'Primary enrolment gender gap',
+  secondary_ner_female: 'Secondary net enrolment (female)',
+  secondary_ner_male: 'Secondary net enrolment (male)',
+  secondary_gender_gap_pp: 'Secondary enrolment gender gap',
+  tertiary_ger_female: 'Tertiary gross enrolment (female)',
+  tertiary_ger_male: 'Tertiary gross enrolment (male)',
+  tertiary_gender_gap_pp: 'Tertiary enrolment gender gap',
+};
+const indicatorLabel = (key: string) => indicatorNames[key] ?? key.replace(/_/g, ' ');
+
 interface CountryProfilePageProps {
   params: Promise<{ code: string }>;
 }
@@ -96,7 +116,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
     <AppShell>
       <div className="space-y-8">
         {/* Navigation Breadcrumb */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/explore"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-forest hover:underline"
@@ -106,7 +126,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
           <Button asChild size="sm" className="gap-2">
             <Link href={`/planner?country=${upperCode}`}>
               <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
-              Model Resource Allocation
+              Plan textbook resources
             </Link>
           </Button>
         </div>
@@ -144,7 +164,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
             {entity.name}
           </h1>
           <p className="text-sm text-secondary-ink mt-1 max-w-3xl">
-            Longitudinal education indicators, priority need assessment, and learning outcomes across the 2015–2020 monitoring period.
+            Historical education access and learning indicators from 2015–2020. Each indicator has its own observation year. National figures do not determine local textbook requirements.
           </p>
         </div>
 
@@ -156,7 +176,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                 <div className="flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-forest" aria-hidden="true" />
                   <CardTitle className="text-base">
-                    Priority Intelligence Assessment
+                    Education needs assessment
                   </CardTitle>
                 </div>
                 <Badge
@@ -237,25 +257,25 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
               label="Out-of-School Children"
-              value={latestOosTotal?.value ? Math.round(latestOosTotal.value).toLocaleString() : '—'}
+              value={latestOosTotal?.value != null ? Math.round(latestOosTotal.value).toLocaleString() : '—'}
               unit="children"
               year={latestOosTotal?.year ?? null}
-              scope={latestOosFemaleShare?.value ? `${latestOosFemaleShare.value.toFixed(1)}% female` : undefined}
+              scope={latestOosFemaleShare?.value != null ? `${latestOosFemaleShare.value.toFixed(1)}% female (${latestOosFemaleShare.year ?? 'year unknown'})` : undefined}
               sourceTitle="UNESCO via OWID"
               kind="observed"
             />
             <StatCard
               label="No Formal Education"
-              value={latestNoFormal?.value ? latestNoFormal.value.toFixed(1) : '—'}
+              value={latestNoFormal?.value != null ? latestNoFormal.value.toFixed(1) : '—'}
               unit="%"
               year={latestNoFormal?.year ?? null}
-              scope={latestSomeFormal?.value ? `${latestSomeFormal.value.toFixed(1)}% some formal` : undefined}
+              scope={latestSomeFormal?.value != null ? `${latestSomeFormal.value.toFixed(1)}% some formal (${latestSomeFormal.year ?? 'year unknown'})` : undefined}
               sourceTitle="Basic Education Share"
               kind="observed"
             />
             <StatCard
               label="Learning-Adjusted Years (LAYS)"
-              value={latestLays?.value ? latestLays.value.toFixed(2) : '—'}
+              value={latestLays?.value != null ? latestLays.value.toFixed(2) : '—'}
               unit="years"
               year={latestLays?.year ?? null}
               scope="World Bank HCI measure"
@@ -264,7 +284,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
             />
             <StatCard
               label="Tertiary Gender Gap"
-              value={latestTertiaryGap?.value ? (latestTertiaryGap.value > 0 ? `+${latestTertiaryGap.value.toFixed(1)}` : latestTertiaryGap.value.toFixed(1)) : '—'}
+              value={latestTertiaryGap?.value != null ? (latestTertiaryGap.value > 0 ? `+${latestTertiaryGap.value.toFixed(1)}` : latestTertiaryGap.value.toFixed(1)) : '—'}
               unit="pp"
               year={latestTertiaryGap?.year ?? null}
               scope="Female GER minus Male GER"
@@ -281,7 +301,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <CardTitle className="text-base">
-                    Machine Learning Learning Intelligence
+                    Estimated learning outcomes
                   </CardTitle>
                   <DataClassificationBadge kind="predicted" />
                 </div>
@@ -294,7 +314,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                 </Badge>
               </div>
               <CardDescription className="text-xs">
-                Modeled Learning-Adjusted Years of Schooling (LAYS) from supervised regression models under empirical out-of-fold cross-validation.
+                Learning-adjusted years combine schooling duration and learning outcomes. Estimates are not forecasts.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -383,7 +403,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                     return (
                       <TableRow key={`${obs.indicator}-${obs.year}-${idx}`}>
                         <TableCell className="font-medium text-charcoal">
-                          {obs.indicator.replace(/_/g, ' ')}
+                          {indicatorLabel(obs.indicator)}
                         </TableCell>
                         <TableCell className="font-mono text-xs text-secondary-ink">
                           {obs.year ?? '—'}
@@ -395,7 +415,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                           {obs.unit}
                         </TableCell>
                         <TableCell className="text-xs text-secondary-ink">
-                          {obs.sourceId}
+                          {data.sources.find((source) => source.id === obs.sourceId)?.title ?? obs.sourceId}
                         </TableCell>
                       </TableRow>
                     );

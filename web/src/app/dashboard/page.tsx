@@ -110,17 +110,17 @@ export default function DashboardPage() {
               <DataClassificationBadge kind="observed" year={worldOosTotal?.year ?? latestLaysYear} />
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-charcoal">
-              Global Education Intelligence
+              Global education overview
             </h1>
             <p className="text-sm text-secondary-ink mt-1 max-w-2xl">
-              Cross-country baseline educational access, learning-adjusted schooling metrics, and multi-dimensional need cohorts.
+              Explore historical education access, learning outcomes and where multiple education needs overlap.
             </p>
           </div>
 
           <Button asChild className="gap-2 shrink-0">
             <Link href="/planner">
               <Calculator className="w-4 h-4" />
-              Launch Resource Planner
+              Plan textbook resources
             </Link>
           </Button>
         </div>
@@ -133,16 +133,16 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <StatCard
                 label="Global Out-of-School Children"
-                value={worldOosTotal?.value ? Math.round(worldOosTotal.value).toLocaleString() : '—'}
+                value={worldOosTotal?.value != null ? Math.round(worldOosTotal.value).toLocaleString() : '—'}
                 unit="children"
                 year={worldOosTotal?.year ?? null}
-                scope="World aggregate (OWID_WRL)"
+                scope="World aggregate"
                 sourceTitle="UNESCO Institute for Statistics via OWID"
                 kind="observed"
               />
               <StatCard
                 label="Global Female Out-of-School Share"
-                value={worldOosFemaleShare?.value ? worldOosFemaleShare.value.toFixed(1) : '—'}
+                value={worldOosFemaleShare?.value != null ? worldOosFemaleShare.value.toFixed(1) : '—'}
                 unit="%"
                 year={worldOosFemaleShare?.year ?? null}
                 scope="World aggregate gender breakdown"
@@ -150,11 +150,11 @@ export default function DashboardPage() {
                 kind="observed"
               />
               <StatCard
-                label="Mean Country Learning (LAYS)"
+                label="Average learning-adjusted schooling"
                 value={meanLays !== null ? meanLays.toFixed(2) : '—'}
                 unit="years"
                 year={latestLaysYear}
-                scope={`Unweighted country mean (${laysEntries.length} reporting nations)`}
+                scope={`Unweighted mean of latest available values (${laysEntries.length} reporting entities; years may differ)`}
                 sourceTitle="World Bank Human Capital Index"
                 kind="observed"
               />
@@ -175,10 +175,10 @@ export default function DashboardPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle className="text-base font-semibold text-charcoal">
-                      Intervention Priority Cohorts
+                      Where education needs overlap
                     </CardTitle>
                     <CardDescription className="text-xs text-secondary-ink mt-0.5">
-                      Multi-indicator need assessment separating complete comparable entities from provisional records.
+                      Countries with all three indicators can be compared; incomplete records are shown separately.
                     </CardDescription>
                   </div>
                   <Link
@@ -280,7 +280,7 @@ export default function DashboardPage() {
                 )}
 
                 <div className="p-3 rounded bg-paper border border-whisper-rule text-xs text-secondary-ink space-y-1">
-                  <p className="font-medium text-charcoal">Methodological Separation Rule:</p>
+                  <p className="font-medium text-charcoal">How to interpret these groups</p>
                   <p>
                     Entities possessing verified coverage across all required baseline dimensions constitute the comparable ranking ({comparablePriorities.length} entities). Entities lacking indicators ({provisionalPriorities.length} provisional, {unavailablePriorities.length} unavailable) are assessed separately and are never ranked directly against the complete cohort.
                   </p>
@@ -361,22 +361,22 @@ export default function DashboardPage() {
               <CardContent className="space-y-4">
                 <div className="space-y-2 text-xs text-secondary-ink">
                   <div className="flex items-center justify-between border-b border-[#D1E6D9] pb-1.5">
-                    <span>Target Formulation</span>
-                    <span className="font-mono font-medium text-charcoal">70 / 20 / 10 Strategy</span>
+                    <span>Primary objective</span>
+                    <span className="font-mono font-medium text-charcoal">Maximize learner coverage</span>
                   </div>
                   <div className="flex items-center justify-between border-b border-[#D1E6D9] pb-1.5">
-                    <span>Numerical Precision</span>
-                    <span className="font-mono font-medium text-charcoal">Integer Minor Units</span>
+                    <span>Cost calculation</span>
+                    <span className="font-mono font-medium text-charcoal">Exact currency amounts</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span>Mathematical Invariant</span>
+                    <span>Budget rule</span>
                     <span className="font-mono font-medium text-charcoal">Total Cost &le; Budget</span>
                   </div>
                 </div>
 
                 <Button asChild className="w-full">
                   <Link href="/planner">
-                    Configure Simulation
+                    Compare textbook plans
                   </Link>
                 </Button>
               </CardContent>
@@ -387,13 +387,13 @@ export default function DashboardPage() {
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2 text-charcoal">
                   <ShieldCheck className="w-4 h-4 text-forest" />
-                  <CardTitle className="text-sm font-semibold">Analytical Guardrails</CardTitle>
+                  <CardTitle className="text-sm font-semibold">Understanding the evidence</CardTitle>
                 </div>
               </CardHeader>
               <CardContent className="space-y-3 text-xs text-secondary-ink leading-relaxed">
                 <div>
                   <strong className="text-charcoal block">1. Explicit Observation Kind</strong>
-                  Historical indicators strictly filter for verified observed records (<code className="font-mono">kind === &apos;observed&apos;</code>) and are never coerced to zero.
+                  Recorded observations are shown separately from model estimates. Missing values are not zero.
                 </div>
                 <div>
                   <strong className="text-charcoal block">2. Historical Year Retention</strong>
