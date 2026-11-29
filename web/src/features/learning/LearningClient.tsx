@@ -16,9 +16,23 @@ interface LearningClientProps {
 
 export function LearningClient({ predictions, entities }: LearningClientProps) {
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [evalFilter, setEvalFilter] = React.useState<'all' | 'evaluated' | 'unlabelled_inference'>('all');
+  const [evalFilter, setEvalFilter] = React.useState<
+    'all' | 'out_of_fold' | 'in_sample' | 'unlabelled_inference'
+  >('all');
   const [currentPage, setCurrentPage] = React.useState(1);
   const pageSize = 20;
+
+  const evalCounts = React.useMemo(() => {
+    let outOfFold = 0;
+    let inSample = 0;
+    let unlabelledInference = 0;
+    for (const p of predictions) {
+      if (p.evaluation === 'out_of_fold') outOfFold++;
+      else if (p.evaluation === 'in_sample') inSample++;
+      else unlabelledInference++;
+    }
+    return { outOfFold, inSample, unlabelledInference };
+  }, [predictions]);
 
   const entityMap = React.useMemo(() => {
     const map = new Map<string, string>();
@@ -37,12 +51,7 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
         name.toLowerCase().includes(q) ||
         item.entityCode.toLowerCase().includes(q);
 
-      let matchesEval = true;
-      if (evalFilter === 'evaluated') {
-        matchesEval = item.evaluation !== 'unlabelled_inference';
-      } else if (evalFilter === 'unlabelled_inference') {
-        matchesEval = item.evaluation === 'unlabelled_inference';
-      }
+      const matchesEval = evalFilter === 'all' || item.evaluation === evalFilter;
 
       return matchesSearch && matchesEval;
     });
@@ -87,14 +96,23 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
           <select
             value={evalFilter}
             onChange={(e) =>
-              setEvalFilter(e.target.value as 'all' | 'evaluated' | 'unlabelled_inference')
+              setEvalFilter(
+                e.target.value as 'all' | 'out_of_fold' | 'in_sample' | 'unlabelled_inference'
+              )
             }
             aria-label="Filter predictions by evaluation category"
             className="text-xs bg-surface border border-whisper-rule rounded px-2.5 py-2 text-charcoal focus:outline-none focus:ring-1 focus:ring-forest"
           >
             <option value="all">All Predictions ({predictions.length})</option>
-            <option value="evaluated">Model Evaluations (OOF / CV)</option>
-            <option value="unlabelled_inference">Unlabelled Inference Records</option>
+            <option value="out_of_fold">
+              Out-of-Fold Evaluation ({evalCounts.outOfFold})
+            </option>
+            <option value="in_sample">
+              In-Sample Baseline Fit ({evalCounts.inSample})
+            </option>
+            <option value="unlabelled_inference">
+              Unlabelled Inference ({evalCounts.unlabelledInference})
+            </option>
           </select>
         </div>
       </div>
