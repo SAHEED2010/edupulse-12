@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "1.0.0",
+  "methodologyVersion": "test-v1",
+  "sources": [
+    {
+      "id": "basic",
+      "title": "Basic Education Dataset",
+      "url": "analytics/02_Cleaned_Data/basic.csv",
+      "licenceStatus": "verified"
+    }
+  ],
+  "entities": [
+    {
+      "code": "NGA",
+      "name": "Nigeria",
+      "entityType": "country_or_territory"
+    },
+    {
+      "code": "OWID_WRL",
+      "name": "World",
+      "entityType": "aggregate"
+    }
+  ],
+  "observations": [
+    {
+      "entityCode": "NGA",
+      "indicator": "learning_adjusted_years",
+      "year": 2020,
+      "value": 5.038,
+      "unit": "years",
+      "sourceId": "basic",
+      "kind": "observed"
+    },
+    {
+      "entityCode": "NGA",
+      "indicator": "no_formal_edu_pct",
+      "year": 2020,
+      "value": 23.0,
+      "unit": "percent",
+      "sourceId": "basic",
+      "kind": "observed"
+    }
+  ],
+  "priorities": [
+    {
+      "entityCode": "NGA",
+      "score": 65.5,
+      "tier": "high",
+      "available": 3,
+      "required": 3,
+      "status": "comparable",
+      "components": {
+        "learning_deficit_norm": 0.75,
+        "no_formal_edu_norm": 0.23,
+        "oos_burden_norm": 0.6
+      }
+    }
+  ],
+  "modelMetrics": [
+    {
+      "model": "RandomForest",
+      "r2": 0.744,
+      "maeYears": 1.005,
+      "rmseYears": 1.264,
+      "evaluation": "reported_cv"
+    }
+  ],
+  "predictions": [
+    {
+      "entityCode": "NGA",
+      "observedYears": 5.038,
+      "observedYear": 2020,
+      "estimatedYears": 5.12,
+      "evaluation": "in_sample",
+      "residualYears": null
+    }
+  ]
+}

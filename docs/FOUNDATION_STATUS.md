@@ -1,10 +1,34 @@
-# Foundation verification
+# Foundation Verification & Status
 
-- Imported 4 raw CSVs, 4 cleaned CSVs, master CSV, dictionary workbook, original 8-file analysis bundle, original and revised proposals. Three cleaned file names normalized without changing bytes.
-- `python analytics/audit_inputs.py`: passed 12 CSV row-count/structure checks; master 1,069 rows, 205 codes, 19 columns; unique entity-year keys. This does not validate source licences or statistical methods.
-- `python -m py_compile analytics/*.py`: passed for the original analysis scripts and audit script.
-- JSON Schema Draft 2020-12 schema check and parsing of both web JSON configurations: passed.
-- No full model retraining, cleaning-script reconstruction, data export, planner implementation, Stitch generation or application screen implementation yet.
-- Next.js skeleton is configured but dependencies are not installed or locked; lint, typecheck and build have not been run. Install and validate on the development machine before feature work.
-- Public GitHub repository initialized; this foundation upload is separate from local Git history. Working data and proposal attachments remain excluded pending rights review.
-
+- **Analytical Baseline Restored**: PR #2 (`A02-restore-baseline`) and PR #4 (`A03-research-v2`) merged into `main`, delivering reviewed Step 3 and Step 4 analytical artifacts, versioned research candidate pipelines (`06_reproduce_and_evaluate.py`, `07_export_research_v2.py`, `08_compare_models.py`), and test suites.
+- **Data Export Bridge Verified**:
+  - Baseline export verified against `contracts/education-export.schema.json` (v1.0.0).
+  - Revised research export candidate (`A03 / v2`) successfully generated: 106 complete comparable entities with complete-cohort normalized learning deficits (no hardcoded 14-year threshold), 95 unranked provisional records with null scores/tiers, 3 unavailable records, 160 out-of-fold ridge evaluations, and 21 unlabelled inference records.
+- **Frontend Application Foundation (W01)**: Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS (`DESIGN.md` design tokens), Vitest, ESLint, and portable pnpm lockfile (`web/pnpm-lock.yaml`).
+- **Data Integration & Contract Testing**:
+  - Strict Zod validation schemas enforcing `.strict()` matching `additionalProperties: false`.
+  - Data loader (`web/src/lib/data/loader.ts`) returns explicit `unavailable` status when export is absent; never fabricates fake statistics. Missing values formatted as `—` ("Data not available") and never coerced to zero.
+  - Observation queries across all explorer, overview, and profile views explicitly filter for `kind === 'observed'`.
+  - Machine learning predictions accurately distinguish between out-of-fold evaluations (`out_of_fold`), in-sample baseline fits (`in_sample`), and unlabelled inference (`unlabelled_inference`). In-sample predictions are strictly never labeled as cross-validation results.
+  - Model residuals are visualized with neutral typography (`text-charcoal font-mono`), upholding the research guardrail that residuals reflect unmeasured local conditions rather than school inefficiency or administrative waste.
+  - Integration verification test suite (`web/tests/research-v2-integration.test.ts`) verifies full semantic and mathematical invariants across priorities and predictions against the live revised export.
+  - Isolated test fixtures (`web/tests/fixtures/`) guarantee deterministic unit testing independent of whether runtime generated datasets are present.
+- **Resource Planner Calculation Engine (P01)**:
+  - Pure TypeScript calculation engine (`web/src/lib/calculations/planner.ts`) operates strictly in integer minor currency units (cents/kobo) to eliminate IEEE-754 floating-point drift.
+  - Rejects unsupported currency precision rather than silently rounding monetary inputs; validates `currencyDecimals` within safe bounds (0–4).
+  - Mathematical allocation invariants asserted on every scenario result: integer non-negative counts, kit multiple constraints, budget non-exceedance, stock limits, and exact equal-reach baseline comparison.
+  - Safe integer boundaries validated (`Number.isSafeInteger`) to prevent arithmetic overflow on extreme values.
+- **Priority & Exploration Intelligence**:
+  - Canonical ranking is assigned to the complete comparable cohort once and preserved across all search, tier filtering, and pagination actions.
+  - Explicitly separates comparable, provisional (1–2 dimensions), and unavailable cohorts with WAI-ARIA tab semantics and arrow-key navigation.
+  - Hardcoded analytical counts, thresholds, and model metrics removed; derived dynamically from the validated data payload.
+  - All developer-facing screen specifications removed from user-facing interfaces.
+- **Automated CI Verification**:
+  - GitHub Actions workflow (`.github/workflows/verify.yml`) configured for push and pull request verification across lint, typecheck, unit tests, and production build.
+- **Verification Results**:
+  - `pnpm install --frozen-lockfile`: Passed (portable, machine-specific store removed from `.npmrc`).
+  - `pnpm lint`: Passed (0 errors, 0 warnings).
+  - `pnpm typecheck` (`tsc --noEmit`): Passed (0 errors).
+  - `pnpm test` (`vitest run`): Passed (27/27 unit and integration tests across planner precision/invariants, data loader fixtures, and revised research candidate integration).
+  - `pnpm build`: Passed (all 10 static/dynamic routes compiled).
+  - Local runtime verified across all planned application routes.
