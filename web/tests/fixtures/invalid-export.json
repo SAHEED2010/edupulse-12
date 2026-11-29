@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "2.0.0",
+  "methodologyVersion": "invalid-schema",
+  "sources": [],
+  "entities": [],
+  "observations": [],
+  "priorities": [],
+  "modelMetrics": [],
+  "predictions": [],
+  "unexpectedProperty": "violates strict additionalProperties false"
+}

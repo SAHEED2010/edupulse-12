@@ -56,8 +56,12 @@ elif page=='SDG 12 impact':
     a.metric('New-only learners',result['new_only']['learners'])
     b.metric('Mixed learners',result['mixed']['learners'])
     c.metric('Equal-reach savings (NGN)',f"{result['mixed']['equal_reach_savings']/100:,.0f}")
-    st.dataframe(pd.DataFrame(result).T,hide_index=False)
-    st.caption('Table monetary values are in kobo. Assumed new cost NGN 3,500; reuse cost NGN 750; target 1,000 learners.')
+    comparison=pd.DataFrame(result).T.rename(index={'new_only':'New only','reuse_only':'Reuse only','mixed':'Optimized mix'})
+    for column in ['cost','remaining','equal_reach_savings']:
+        comparison[column]=comparison[column]/100
+    comparison=comparison.rename(columns={'cost':'Cost (NGN)','remaining':'Remaining (NGN)','equal_reach_savings':'Equal-reach savings (NGN)','learners':'Learners','new':'New books','reused':'Reused books','unmet':'Unmet learners'})
+    st.dataframe(comparison,hide_index=False)
+    st.caption('Hypothetical all-in unit costs: new NGN 3,500; reuse NGN 750; target 1,000 learners.')
     sensitivity=pd.DataFrame([{'stock':s,'learners':assess(1000,1,budget*100,350000,75000,s)['mixed']['learners']} for s in range(0,1001,50)])
     st.line_chart(sensitivity,x='stock',y='learners')
     st.write('Use the Next.js resource planner to compare new-only and mixed reusable-book scenarios under a stated budget. Report learners supplied, purchases avoided and equal-reach cost savings as hypothetical outcomes.')

@@ -21,3 +21,9 @@ class ImpactTests(unittest.TestCase):
                         a=assess(4,k,b,3,cr,s)['mixed']
                         feasible=[( (n+r)//k,-(n*3+r*cr),r) for n in range(4*k+1) for r in range(s+1) if n+r<=4*k and (n+r)%k==0 and n*3+r*cr<=b]
                         self.assertEqual((a['learners'],-a['cost'],a['reused']),max(feasible))
+
+    def test_shared_contract(self):
+        import json
+        path=Path(__file__).resolve().parents[2]/'contracts/planner-cases.json'
+        for case in json.loads(path.read_text()):
+            self.assertEqual(assess(*case['input']),case['result'])
