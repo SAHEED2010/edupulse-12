@@ -1,7 +1,10 @@
 """Independent exhaustive allocation oracle."""
 import unittest
 from itertools import product
-from streamlit.impact import assess
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from impact import assess
 
 class OptimalityTest(unittest.TestCase):
     def test_exhaustive(self):
