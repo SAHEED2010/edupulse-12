@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-paper: #FAFAFA;
+  --color-surface: #FFFFFF;
+  --color-charcoal: #18181B;
+  --color-secondary-ink: #52525B;
+  --color-whisper-rule: #E4E4E7;
+  --color-strong-rule: #A1A1AA;
+  --color-forest: #276749;
+  --color-forest-hover: #20543C;
+  --color-forest-selected: #EAF3EE;
+
+  --status-critical: #9F2929;
+  --status-caution: #92400E;
+  --status-complete: #276749;
+  --status-unavailable: #52525B;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-whisper-rule);
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-charcoal);
+    font-feature-settings: "rlig" 1, "calt" 1;
+    min-height: 100dvh;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Focus ring following DESIGN.md */
+  *:focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+  }
+
+  /* Accessible tabular nums for numbers and dense data */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
