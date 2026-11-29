@@ -2,10 +2,10 @@ name: Research and Streamlit verification
 on:
   pull_request:
     branches: [main]
-    paths: ['analytics/**', 'contracts/**', 'streamlit/**', '.github/workflows/research.yml']
+    paths: ['analytics/**', 'contracts/**', 'streamlit/**', '.streamlit/**', '.github/workflows/research.yml']
   push:
     branches: [main]
-    paths: ['analytics/**', 'contracts/**', 'streamlit/**', '.github/workflows/research.yml']
+    paths: ['analytics/**', 'contracts/**', 'streamlit/**', '.streamlit/**', '.github/workflows/research.yml']
   workflow_dispatch:
 permissions:
   contents: read

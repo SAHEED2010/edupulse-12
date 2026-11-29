@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 import pandas as pd
+import altair as alt
 import streamlit as st
 from dashboard_data import ROOT, load, tables
 from impact import assess
@@ -10,8 +11,11 @@ st.title('EduPulse 12')
 st.caption('Education evidence for responsible resource planning')
 st.caption('Historical education evidence • 2015–2020 • SDG 12 decision support')
 path=Path(os.environ.get('EDUPULSE_EXPORT',ROOT/'research-local/education-export.json'))
+@st.cache_data
+def cached_export(path, modified, schema_modified):
+    return load(path,ROOT/'contracts/education-export.schema.json')
 try:
-    data=load(path,ROOT/'contracts/education-export.schema.json')
+    data=cached_export(path,path.stat().st_mtime_ns,(ROOT/'contracts/education-export.schema.json').stat().st_mtime_ns)
     entities,obs,priority,pred=tables(data)
 except Exception as exc:
     st.error(f'Analytical export unavailable or invalid: {exc}')
@@ -26,7 +30,11 @@ if page=='Overview':
     a,b,c,d=st.columns(4)
     a.metric('Countries / territories',int((entities.entityType=='country_or_territory').sum()))
     b.metric('Country observations',len(obs));c.metric('Comparable priorities',int((priority.status=='comparable').sum()));d.metric('Out-of-fold estimates',int((pred.evaluation=='out_of_fold').sum()))
-    st.subheader('Indicator coverage');st.bar_chart(obs.groupby('indicator').entityCode.nunique())
+    st.subheader('How much evidence is available?')
+    coverage=obs.groupby('indicator').entityCode.nunique().rename('countries').reset_index()
+    coverage['indicator']=coverage.indicator.str.replace('_',' ',regex=False).str.capitalize()
+    st.altair_chart(alt.Chart(coverage).mark_bar().encode(x=alt.X('countries:Q',title='Countries and territories'),y=alt.Y('indicator:N',sort='-x',title=None),tooltip=['indicator','countries']))
+    st.caption('Counts represent available observations, not the severity of education needs.')
     st.write('Education gaps provide context for resource planning; they do not directly measure material waste.')
 elif page=='Exploratory analysis':
     st.header('Explore education indicators')
@@ -34,10 +42,11 @@ elif page=='Exploratory analysis':
     indicator=st.selectbox('Indicator',sorted(obs.indicator.unique()))
     subset=obs[obs.indicator==indicator]; countries=st.multiselect('Countries',sorted(subset.country.unique()),default=sorted(subset.country.unique())[:3])
     subset=subset[subset.country.isin(countries)]
-    st.caption('Units: '+', '.join(sorted(subset.unit.unique())))
+    if not subset.empty: st.caption('Units: '+', '.join(sorted(subset.unit.unique())))
     if subset.empty: st.info('Select countries with observations.')
     else:
-        st.line_chart(subset.pivot(index='year',columns='country',values='value'))
+        st.altair_chart(alt.Chart(subset).mark_point(filled=True,size=70).encode(x=alt.X('year:O',title='Observation year'),y=alt.Y('value:Q',title=', '.join(sorted(subset.unit.unique()))),color=alt.Color('country:N',title='Country'),tooltip=['country','year','value','unit']))
+        st.caption('Each point is a recorded observation; gaps are not interpolated.')
         st.dataframe(subset[['country','year','value','unit']],hide_index=True)
 elif page=='Country priorities':
     st.header('Where education needs overlap')
@@ -47,15 +56,25 @@ elif page=='Country priorities':
     q=st.text_input('Search country or code'); subset=priority[priority.status==cohort].copy()
     subset=subset[subset.country.str.contains(q,case=False,regex=False)|subset.entityCode.str.contains(q,case=False,regex=False)]
     if cohort=='comparable':
-        subset=subset.sort_values('rank');st.bar_chart(subset.head(15).set_index('country').score)
+        subset=subset.sort_values('rank')
+        st.altair_chart(alt.Chart(subset.head(15)).mark_bar().encode(x=alt.X('score:Q',scale=alt.Scale(domain=[0,100]),title='Relative priority score (0–100)'),y=alt.Y('country:N',sort='-x',title=None),tooltip=['country','rank','score']))
+    if subset.empty: st.info('No matching countries in this evidence group.')
     st.dataframe(subset[['rank','country','score','available','components.learning_deficit_norm','components.no_formal_edu_norm','components.oos_burden_norm']],hide_index=True)
 elif page=='Model evaluation':
     st.header('How well does the model estimate learning?')
     st.write('Learning-adjusted years of schooling combines schooling duration and learning outcomes. Held-out estimates are tested on countries excluded from the corresponding training fold.')
     st.dataframe(pd.DataFrame(data['modelMetrics']),hide_index=True)
     oof=pred[pred.evaluation=='out_of_fold'];st.subheader('Held-out observed vs estimated LAYS')
-    st.scatter_chart(oof,x='observedYears',y='estimatedYears');st.caption('Residual = observed minus estimated. Not a resource-efficiency measure.')
-    st.bar_chart(oof.residualYears.value_counts(bins=10).sort_index().rename_axis('interval').rename('count').reset_index().assign(interval=lambda x:x.interval.astype(str)),x='interval',y='count')
+    limit=max(float(oof.observedYears.max()),float(oof.estimatedYears.max()),1)
+    diagonal=pd.DataFrame({'observedYears':[0,limit],'estimatedYears':[0,limit]})
+    axes={'x':alt.X('observedYears:Q',title='Observed learning-adjusted years',scale=alt.Scale(domain=[0,limit])),'y':alt.Y('estimatedYears:Q',title='Estimated learning-adjusted years',scale=alt.Scale(domain=[0,limit]))}
+    points=alt.Chart(oof).mark_circle(size=60,opacity=.7).encode(**axes,tooltip=['country','observedYears','estimatedYears','residualYears'])
+    line=alt.Chart(diagonal).mark_line(color='#666666',strokeDash=[5,4]).encode(**axes)
+    st.altair_chart((line+points).properties(height=340))
+    st.caption('The dashed line represents perfect agreement; points farther away have larger estimation errors.')
+    st.caption('Residual = observed minus estimated. Not a resource-efficiency measure.')
+    st.subheader('Distribution of estimation errors')
+    st.altair_chart(alt.Chart(oof).mark_bar().encode(x=alt.X('residualYears:Q',bin=alt.Bin(maxbins=12),title='Observed minus estimated years'),y=alt.Y('count():Q',title='Countries'),tooltip=[alt.Tooltip('count():Q',title='Countries')]))
     category=st.selectbox('Evaluation category',sorted(pred.evaluation.unique()));st.dataframe(pred[pred.evaluation==category],hide_index=True)
     st.info('Cross-sectional estimates may use indicators from different historical years; they are not forecasts.')
 elif page=='SDG 12 impact':
@@ -73,7 +92,12 @@ elif page=='SDG 12 impact':
     for column in ['cost','remaining','equal_reach_savings']:
         comparison[column]=comparison[column]/100
     comparison=comparison.rename(columns={'cost':'Cost (NGN)','remaining':'Remaining (NGN)','equal_reach_savings':'Equal-reach savings (NGN)','learners':'Learners','new':'New books','reused':'Reused books','unmet':'Unmet learners'})
+    st.subheader('Compare the three strategies')
+    plot=comparison.reset_index().rename(columns={'index':'Strategy'})
+    st.altair_chart(alt.Chart(plot).mark_bar().encode(x=alt.X('Learners:Q',scale=alt.Scale(domain=[0,1000]),title='Learners supplied'),y=alt.Y('Strategy:N',sort=['New only','Reuse only','Optimized mix'],title=None),tooltip=['Strategy','Learners','Unmet learners','New books','Reused books']))
     st.dataframe(comparison,hide_index=False)
+    st.download_button('Download scenario comparison (CSV)',comparison.to_csv().encode('utf-8'),file_name='edupulse-hypothetical-scenario.csv',mime='text/csv')
+    st.caption('Savings compare the same number of supplied learners against buying all their books new, not against a different coverage level.')
     st.caption('Hypothetical all-in unit costs: new NGN 3,500; reuse NGN 750; target 1,000 learners.')
     sensitivity=pd.DataFrame([{'stock':s,'learners':assess(1000,1,budget*100,350000,75000,s)['mixed']['learners']} for s in range(0,1001,50)])
     st.subheader('How available stock affects learner coverage')
