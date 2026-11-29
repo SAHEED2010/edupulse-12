@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 from dashboard_data import ROOT, load, tables
+from impact import assess
 
 st.set_page_config(page_title='EduPulse 12 | Research',page_icon='📊',layout='wide')
 st.title('EduPulse 12 — Research dashboard')
@@ -47,7 +48,22 @@ elif page=='Model evaluation':
     category=st.selectbox('Evaluation category',sorted(pred.evaluation.unique()));st.dataframe(pred[pred.evaluation==category],hide_index=True)
     st.info('Cross-sectional estimates may use indicators from different historical years; they are not forecasts.')
 elif page=='SDG 12 impact':
-    st.subheader('Scenario interpretation')
+    st.subheader('Hypothetical textbook resource scenario')
+    stock=st.slider('Suitable reusable textbooks',0,1000,400)
+    budget=st.slider('Budget (NGN)',0,3500000,2500000,50000)
+    result=assess(1000,1,budget*100,350000,75000,stock)
+    a,b,c=st.columns(3)
+    a.metric('New-only learners',result['new_only']['learners'])
+    b.metric('Mixed learners',result['mixed']['learners'])
+    c.metric('Equal-reach savings (NGN)',f"{result['mixed']['equal_reach_savings']/100:,.0f}")
+    comparison=pd.DataFrame(result).T.rename(index={'new_only':'New only','reuse_only':'Reuse only','mixed':'Optimized mix'})
+    for column in ['cost','remaining','equal_reach_savings']:
+        comparison[column]=comparison[column]/100
+    comparison=comparison.rename(columns={'cost':'Cost (NGN)','remaining':'Remaining (NGN)','equal_reach_savings':'Equal-reach savings (NGN)','learners':'Learners','new':'New books','reused':'Reused books','unmet':'Unmet learners'})
+    st.dataframe(comparison,hide_index=False)
+    st.caption('Hypothetical all-in unit costs: new NGN 3,500; reuse NGN 750; target 1,000 learners.')
+    sensitivity=pd.DataFrame([{'stock':s,'learners':assess(1000,1,budget*100,350000,75000,s)['mixed']['learners']} for s in range(0,1001,50)])
+    st.line_chart(sensitivity,x='stock',y='learners')
     st.write('Use the Next.js resource planner to compare new-only and mixed reusable-book scenarios under a stated budget. Report learners supplied, purchases avoided and equal-reach cost savings as hypothetical outcomes.')
     st.warning('No measured waste mass, emissions, procurement or inventory data is present in these datasets. Do not report actual environmental savings.')
 else:
