@@ -145,10 +145,10 @@ export function AppShell({ children }: AppShellProps) {
       {/* Main Container */}
       <div className="flex-1 flex w-full max-w-content mx-auto">
         {/* 232px Desktop Sidebar */}
-        <aside className="hidden md:flex flex-col justify-between w-[232px] shrink-0 border-r border-whisper-rule bg-surface/40 p-4">
+        <aside className="hidden md:flex flex-col justify-between w-[232px] shrink-0 border-r border-whisper-rule bg-surface/40 px-2.5 py-4">
           <div className="space-y-6">
             <div>
-              <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-secondary-ink">
+              <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-secondary-ink">
                 Decision Journey
               </p>
               <nav className="space-y-1" aria-label="Main navigation">
@@ -163,23 +163,23 @@ export function AppShell({ children }: AppShellProps) {
                       key={item.href}
                       href={item.href}
                       className={cn(
-                        'flex items-center justify-between px-3 py-2 text-sm rounded transition-colors group',
+                        'flex items-center justify-between px-2.5 py-2 text-sm rounded transition-colors group',
                         isActive
-                          ? 'bg-forest-selected text-forest font-semibold border-l-2 border-forest pl-2.5'
+                          ? 'bg-forest-selected text-forest font-semibold border-l-2 border-forest pl-2'
                           : 'text-secondary-ink hover:text-charcoal hover:bg-paper'
                       )}
                       aria-current={isActive ? 'page' : undefined}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <Icon className={cn('w-4 h-4 shrink-0', isActive ? 'text-forest' : 'text-secondary-ink group-hover:text-charcoal')} />
-                        <span className="truncate">{item.title}</span>
+                        <span className="whitespace-nowrap">{item.title}</span>
                       </div>
                       {item.badge ? (
-                        <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-forest text-white">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-forest text-white shrink-0 whitespace-nowrap">
                           {item.badge}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-mono text-secondary-ink/70">
+                        <span className="text-[10px] font-mono text-secondary-ink/70 shrink-0">
                           {item.step}
                         </span>
                       )}

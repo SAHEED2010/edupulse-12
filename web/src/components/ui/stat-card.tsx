@@ -34,12 +34,12 @@ export function StatCard({
           <DataClassificationBadge kind={kind} year={year} />
         </div>
 
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-2xl sm:text-3xl font-bold tracking-tight text-charcoal tabular-nums">
+        <div className="flex flex-wrap items-baseline gap-1.5 min-w-0">
+          <span className="text-xl sm:text-2xl font-bold tracking-tight text-charcoal tabular-nums break-all">
             {value}
           </span>
           {unit && (
-            <span className="text-sm font-medium text-secondary-ink font-mono">
+            <span className="text-xs sm:text-sm font-medium text-secondary-ink font-mono shrink-0">
               {unit}
             </span>
           )}
