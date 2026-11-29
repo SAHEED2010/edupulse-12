@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EduPulse 12 export v1 (proposed)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "methodologyVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "licenceStatus": {
+            "enum": [
+              "verified",
+              "pending",
+              "restricted"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "url",
+          "licenceStatus"
+        ]
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entityType": {
+            "enum": [
+              "country_or_territory",
+              "aggregate",
+              "unclassified"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "entityType"
+        ]
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entityCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "indicator": {
+            "enum": [
+              "learning_adjusted_years",
+              "no_formal_edu_pct",
+              "some_formal_edu_pct",
+              "oos_total_count",
+              "oos_male_count",
+              "oos_female_count",
+              "oos_female_share_pct",
+              "primary_ner_female",
+              "primary_ner_male",
+              "primary_gender_gap_pp",
+              "secondary_ner_female",
+              "secondary_ner_male",
+              "secondary_gender_gap_pp",
+              "tertiary_ger_female",
+              "tertiary_ger_male",
+              "tertiary_gender_gap_pp"
+            ]
+          },
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "enum": [
+              "years",
+              "percent",
+              "persons",
+              "percentage_points"
+            ]
+          },
+          "sourceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "observed",
+              "predicted",
+              "scenario"
+            ]
+          }
+        },
+        "required": [
+          "entityCode",
+          "indicator",
+          "year",
+          "value",
+          "unit",
+          "sourceId",
+          "kind"
+        ]
+      }
+    },
+    "priorities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entityCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100
+          },
+          "tier": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "available": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "required": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "enum": [
+              "comparable",
+              "provisional",
+              "unavailable"
+            ]
+          },
+          "components": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "learning_deficit_norm": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "no_formal_edu_norm": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "oos_burden_norm": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "learning_deficit_norm",
+              "no_formal_edu_norm",
+              "oos_burden_norm"
+            ]
+          }
+        },
+        "required": [
+          "entityCode",
+          "score",
+          "tier",
+          "available",
+          "required",
+          "status",
+          "components"
+        ]
+      }
+    },
+    "modelMetrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "r2": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "maeYears": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "rmseYears": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "evaluation": {
+            "enum": [
+              "reported_cv",
+              "out_of_fold",
+              "in_sample",
+              "unlabelled_inference"
+            ]
+          }
+        },
+        "required": [
+          "model",
+          "r2",
+          "maeYears",
+          "rmseYears",
+          "evaluation"
+        ]
+      }
+    },
+    "predictions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "entityCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observedYears": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "observedYear": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "estimatedYears": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "evaluation": {
+            "enum": [
+              "in_sample",
+              "out_of_fold",
+              "unlabelled_inference"
+            ]
+          },
+          "residualYears": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "entityCode",
+          "observedYears",
+          "observedYear",
+          "estimatedYears",
+          "evaluation",
+          "residualYears"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "methodologyVersion",
+    "sources",
+    "entities",
+    "observations",
+    "priorities",
+    "modelMetrics",
+    "predictions"
+  ]
+}
