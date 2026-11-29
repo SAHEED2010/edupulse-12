@@ -1,0 +1,3 @@
+# Data notice
+
+The nine CSVs in 01_Raw_Data and 02_Cleaned_Data are country/territory-level historical education datasets supplied for the hackathon and the team's cleaned derivatives. Published at the repository owner's explicit request; no individual-level student data is included. The original publishers and redistribution terms have not yet been independently verified. No blanket open-source licence is asserted for these files. Check the applicable source terms and attribution requirements. See docs/DATA_INVENTORY.md for file hashes and docs/METHODOLOGY.md for limitations. Missing values must remain missing; the master table is an outer join and includes a World aggregate.
