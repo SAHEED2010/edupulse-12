@@ -56,7 +56,7 @@ export default function HomePage() {
               Platform Modules & Architecture
             </h2>
             <p className="text-sm text-secondary-ink mt-1">
-              Engineered for progressive refinement alongside Google Stitch interface designs.
+              Modular decision-support architecture combining verified global datasets, empirical machine learning, and interactive resource modeling.
             </p>
           </div>
 

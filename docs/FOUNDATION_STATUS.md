@@ -6,17 +6,25 @@
 - **Data Integration & Contract Testing**:
   - Strict Zod validation schemas enforcing `.strict()` matching `additionalProperties: false`.
   - Data loader (`web/src/lib/data/loader.ts`) returns explicit `unavailable` status when export is absent; never fabricates fake statistics. Missing values formatted as `—` ("Data not available") and never coerced to zero.
+  - Observation queries across all explorer, overview, and profile views explicitly filter for `kind === 'observed'`.
+  - Seamlessly supports both baseline (v1) and candidate research exports (A03) featuring provisional records with null scores/tiers, unavailable entities, and out-of-fold ML evaluations.
   - Isolated test fixtures (`web/tests/fixtures/`) guarantee deterministic unit testing independent of whether runtime generated datasets are present.
 - **Resource Planner Calculation Engine (P01)**:
   - Pure TypeScript calculation engine (`web/src/lib/calculations/planner.ts`) operates strictly in integer minor currency units (cents/kobo) to eliminate IEEE-754 floating-point drift.
+  - Rejects unsupported currency precision rather than silently rounding monetary inputs; validates `currencyDecimals` within safe bounds (0–4).
   - Mathematical allocation invariants asserted on every scenario result: integer non-negative counts, kit multiple constraints, budget non-exceedance, stock limits, and exact equal-reach baseline comparison.
   - Safe integer boundaries validated (`Number.isSafeInteger`) to prevent arithmetic overflow on extreme values.
+- **Priority & Exploration Intelligence**:
+  - Canonical ranking is assigned to the complete comparable cohort once and preserved across all search, tier filtering, and pagination actions.
+  - Explicitly separates comparable, provisional (1–2 dimensions), and unavailable cohorts with WAI-ARIA tab semantics and arrow-key navigation.
+  - Hardcoded analytical counts, thresholds, and model metrics removed; derived dynamically from the validated data payload.
+  - All developer-facing screen specifications removed from user-facing interfaces.
 - **Automated CI Verification**:
   - GitHub Actions workflow (`.github/workflows/verify.yml`) configured for push and pull request verification across lint, typecheck, unit tests, and production build.
 - **Verification Results**:
   - `pnpm install --frozen-lockfile`: Passed (portable, machine-specific store removed from `.npmrc`).
   - `pnpm lint`: Passed (0 errors, 0 warnings).
   - `pnpm typecheck` (`tsc --noEmit`): Passed (0 errors).
-  - `pnpm test` (`vitest run`): Passed (22/22 unit tests across planner precision/invariants and data loader fixtures).
-  - `pnpm build`: Passed (all 10 static/dynamic routes compiled).
-  - Local runtime verified across all 8 planned application routes.
+  - `pnpm test` (`vitest run`): Passed (26/26 unit tests across planner precision/invariants and data loader fixtures).
+  - `pnpm build`: Passed (all static/dynamic routes compiled).
+  - Local runtime verified across all planned application routes.

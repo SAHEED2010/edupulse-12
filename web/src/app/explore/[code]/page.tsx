@@ -33,7 +33,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
             href="/explore"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-forest hover:underline"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Country Explorer
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Back to Country Explorer
           </Link>
           <div>
             <div className="text-xs font-mono uppercase text-secondary-ink mb-1">
@@ -60,12 +60,12 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
             href="/explore"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-forest hover:underline"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Country Explorer
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Back to Country Explorer
           </Link>
           <div className="p-8 rounded border border-whisper-rule bg-surface text-center space-y-3">
             <h1 className="text-xl font-bold text-charcoal">Entity Not Found</h1>
             <p className="text-sm text-secondary-ink">
-              The entity code &lsquo;{upperCode}&rsquo; does not exist in the 205 harmonized entities in our analytical baseline.
+              The entity code &lsquo;{upperCode}&rsquo; does not exist in the {data.entities.length} harmonized entities in our analytical baseline.
             </p>
             <Button asChild size="sm">
               <Link href="/explore">Browse Available Countries</Link>
@@ -76,17 +76,18 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
     );
   }
 
-  // Observations for this country
-  const entityObservations = getObservationsForEntity(data, upperCode);
-  const latestOosTotal = getLatestObservation(data, upperCode, 'oos_total_count');
-  const latestOosFemaleShare = getLatestObservation(data, upperCode, 'oos_female_share_pct');
-  const latestNoFormal = getLatestObservation(data, upperCode, 'no_formal_edu_pct');
-  const latestSomeFormal = getLatestObservation(data, upperCode, 'some_formal_edu_pct');
-  const latestLays = getLatestObservation(data, upperCode, 'learning_adjusted_years');
-  const latestTertiaryGap = getLatestObservation(data, upperCode, 'tertiary_gender_gap_pp');
+  // Observations for this country strictly filtered by observed data
+  const entityObservations = getObservationsForEntity(data, upperCode, 'observed');
+  const latestOosTotal = getLatestObservation(data, upperCode, 'oos_total_count', 'observed');
+  const latestOosFemaleShare = getLatestObservation(data, upperCode, 'oos_female_share_pct', 'observed');
+  const latestNoFormal = getLatestObservation(data, upperCode, 'no_formal_edu_pct', 'observed');
+  const latestSomeFormal = getLatestObservation(data, upperCode, 'some_formal_edu_pct', 'observed');
+  const latestLays = getLatestObservation(data, upperCode, 'learning_adjusted_years', 'observed');
+  const latestTertiaryGap = getLatestObservation(data, upperCode, 'tertiary_gender_gap_pp', 'observed');
 
   // Priority assessment
   const priority = data.priorities.find((p) => p.entityCode.toUpperCase() === upperCode);
+  const comparableCohortCount = data.priorities.filter((p) => p.status === 'comparable').length;
 
   // Model prediction
   const prediction = data.predictions.find((p) => p.entityCode.toUpperCase() === upperCode);
@@ -100,11 +101,11 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
             href="/explore"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-forest hover:underline"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Back to Country Explorer
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Back to Country Explorer
           </Link>
           <Button asChild size="sm" className="gap-2">
             <Link href={`/planner?country=${upperCode}`}>
-              <Calculator className="w-3.5 h-3.5" />
+              <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
               Model Resource Allocation
             </Link>
           </Button>
@@ -131,7 +132,11 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                     : 'unavailable'
                 }
               >
-                {priority.status === 'comparable' ? priority.tier : 'Provisional Assessment'}
+                {priority.status === 'comparable'
+                  ? (priority.tier ?? 'Comparable')
+                  : priority.status === 'provisional'
+                  ? `Provisional (${priority.available}/3)`
+                  : 'Unavailable (0/3)'}
               </Badge>
             )}
           </div>
@@ -149,7 +154,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-forest" />
+                  <AlertCircle className="w-4 h-4 text-forest" aria-hidden="true" />
                   <CardTitle className="text-base">
                     Priority Intelligence Assessment
                   </CardTitle>
@@ -165,14 +170,21 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                       : 'unavailable'
                   }
                 >
-                  {priority.tier ?? 'Unassigned'} &bull; Score:{' '}
-                  {priority.score !== null ? priority.score.toFixed(1) : '—'}/100
+                  {priority.status === 'comparable'
+                    ? (priority.tier ?? 'Comparable')
+                    : priority.status === 'provisional'
+                    ? 'Provisional'
+                    : 'Unavailable'}{' '}
+                  &bull; Score:{' '}
+                  {priority.score !== null ? `${priority.score.toFixed(1)}/100` : '—'}
                 </Badge>
               </div>
               <CardDescription className="text-xs">
                 {priority.status === 'comparable'
-                  ? 'Ranked within the 106-country complete baseline cohort.'
-                  : `Provisional assessment based on ${priority.available} of 3 required dimensions.`}
+                  ? `Ranked within the ${comparableCohortCount}-country complete baseline cohort.`
+                  : priority.status === 'provisional'
+                  ? `Provisional assessment based on ${priority.available} of 3 required dimensions (not ranked against complete cohort).`
+                  : 'Multi-criteria assessment unavailable due to missing baseline indicators.'}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -274,7 +286,11 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                   <DataClassificationBadge kind="predicted" />
                 </div>
                 <Badge variant={prediction.evaluation !== 'unlabelled_inference' ? 'complete' : 'unavailable'}>
-                  {prediction.evaluation !== 'unlabelled_inference' ? 'Cross-Validation Evaluation' : 'Unlabelled Inference'}
+                  {prediction.evaluation === 'out_of_fold'
+                    ? 'Out-of-Fold Evaluation'
+                    : prediction.evaluation === 'in_sample'
+                    ? 'Cross-Validation Evaluation'
+                    : 'Unlabelled Inference'}
                 </Badge>
               </div>
               <CardDescription className="text-xs">
@@ -317,7 +333,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
               </div>
 
               <div className="p-3 rounded bg-surface border border-whisper-rule text-xs text-secondary-ink flex items-start gap-2">
-                <Info className="w-4 h-4 text-forest shrink-0 mt-0.5" />
+                <Info className="w-4 h-4 text-forest shrink-0 mt-0.5" aria-hidden="true" />
                 <p>
                   <strong className="text-charcoal font-medium">Research Interpretation Guardrail: </strong>
                   Residuals reflect unmeasured local conditions, reporting differences, or model noise. Under no circumstances should residuals be interpreted as evidence of school inefficiency or administrative waste.

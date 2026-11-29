@@ -16,7 +16,7 @@ interface LearningClientProps {
 
 export function LearningClient({ predictions, entities }: LearningClientProps) {
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [evalFilter, setEvalFilter] = React.useState<'all' | 'labelled' | 'unlabelled_inference'>('all');
+  const [evalFilter, setEvalFilter] = React.useState<'all' | 'evaluated' | 'unlabelled_inference'>('all');
   const [currentPage, setCurrentPage] = React.useState(1);
   const pageSize = 20;
 
@@ -38,7 +38,7 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
         item.entityCode.toLowerCase().includes(q);
 
       let matchesEval = true;
-      if (evalFilter === 'labelled') {
+      if (evalFilter === 'evaluated') {
         matchesEval = item.evaluation !== 'unlabelled_inference';
       } else if (evalFilter === 'unlabelled_inference') {
         matchesEval = item.evaluation === 'unlabelled_inference';
@@ -63,20 +63,22 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
       {/* Search and Filters Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-secondary-ink pointer-events-none" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-secondary-ink pointer-events-none" aria-hidden="true" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search country or code..."
+            aria-label="Search countries by name or ISO code"
             className="w-full pl-9 pr-8 py-2 text-sm bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-2 focus:ring-forest focus:border-forest text-charcoal placeholder:text-secondary-ink"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary-ink hover:text-charcoal p-0.5"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -85,12 +87,13 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
           <select
             value={evalFilter}
             onChange={(e) =>
-              setEvalFilter(e.target.value as 'all' | 'labelled' | 'unlabelled_inference')
+              setEvalFilter(e.target.value as 'all' | 'evaluated' | 'unlabelled_inference')
             }
+            aria-label="Filter predictions by evaluation category"
             className="text-xs bg-surface border border-whisper-rule rounded px-2.5 py-2 text-charcoal focus:outline-none focus:ring-1 focus:ring-forest"
           >
             <option value="all">All Predictions ({predictions.length})</option>
-            <option value="labelled">Cross-Validation Evaluations</option>
+            <option value="evaluated">Model Evaluations (OOF / CV)</option>
             <option value="unlabelled_inference">Unlabelled Inference Records</option>
           </select>
         </div>
@@ -120,7 +123,7 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
               <TableHead className="text-right">Observed LAYS</TableHead>
               <TableHead className="text-right">Estimated LAYS</TableHead>
               <TableHead className="text-right">Model Residual</TableHead>
-              <TableHead className="w-[180px]">Evaluation Category</TableHead>
+              <TableHead className="w-[200px]">Evaluation Category</TableHead>
               <TableHead className="w-[80px] text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
@@ -179,7 +182,9 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
                     <Badge
                       variant={item.evaluation !== 'unlabelled_inference' ? 'complete' : 'unavailable'}
                     >
-                      {item.evaluation !== 'unlabelled_inference'
+                      {item.evaluation === 'out_of_fold'
+                        ? 'Out-of-Fold Evaluation'
+                        : item.evaluation === 'in_sample'
                         ? 'Cross-Validation Evaluation'
                         : 'Unlabelled Inference'}
                     </Badge>
@@ -189,7 +194,7 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
                       href={`/explore/${item.entityCode.toLowerCase()}`}
                       className="inline-flex items-center gap-1 text-xs font-medium text-forest hover:underline"
                     >
-                      View <ArrowRight className="w-3 h-3" />
+                      View <ArrowRight className="w-3 h-3" aria-hidden="true" />
                     </Link>
                   </TableCell>
                 </TableRow>
@@ -201,12 +206,13 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
 
       {/* Pagination Controls */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
+        <nav aria-label="Predictions pagination" className="flex items-center justify-between pt-2">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             disabled={currentPage === 1}
+            aria-label="Go to previous page"
           >
             Previous
           </Button>
@@ -218,10 +224,11 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
             size="sm"
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             disabled={currentPage === totalPages}
+            aria-label="Go to next page"
           >
             Next
           </Button>
-        </div>
+        </nav>
       )}
     </div>
   );

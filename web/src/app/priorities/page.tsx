@@ -25,18 +25,15 @@ export default function PrioritiesPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Screen Specification (Awaiting Synchronized Data)</CardTitle>
+              <CardTitle>Priority Intelligence Offline Notice</CardTitle>
               <CardDescription>
-                Per docs/STITCH.md and docs/REQUIREMENTS.md (R04 P0):
+                Educational priority intelligence and multi-criteria assessments are temporarily unavailable.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-secondary-ink leading-relaxed">
               <p>
-                Strictly separates the approved complete cohort (106 records with all 3 legacy components) from incomplete/provisional records (95 records).
-                Never ranks provisional cohorts directly against complete cohorts.
-              </p>
-              <p>
-                Explicitly breaks down normalized contributing factors: learning deficit, no-formal education share, and log10 out-of-school scale.
+                The platform strictly separates complete comparable cohorts from provisional records to prevent misleading rankings.
+                Please ensure the validated research export is generated and placed in the application data directory.
               </p>
             </CardContent>
           </Card>

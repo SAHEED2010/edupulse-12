@@ -6,7 +6,11 @@ import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
 import { DataStatusBanner } from '@/components/common/DataStatusBanner';
 import { DataClassificationBadge } from '@/components/common/DataClassificationBadge';
-import { loadEducationData } from '@/lib/data/loader';
+import {
+  loadEducationData,
+  getLatestObservation,
+  getCountryEntities,
+} from '@/lib/data/loader';
 
 export default function DashboardPage() {
   const dataStatus = loadEducationData();
@@ -28,17 +32,14 @@ export default function DashboardPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Screen Specification (Awaiting Synchronized Data)</CardTitle>
+              <CardTitle>Analytical Data Offline</CardTitle>
               <CardDescription>
-                Per docs/STITCH.md and docs/REQUIREMENTS.md (R01 P0):
+                Synchronized educational data is not currently loaded.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-secondary-ink leading-relaxed">
               <p>
-                Displays supplied historical World 2018 out-of-school aggregate (256,719,700), 2020 unweighted country-code LAYS (7.81 years), and formal-education means with explicit dates and scopes.
-              </p>
-              <p>
-                Asymmetric 8/4 layout with evidence panel and metric strips, retaining documented historical years without temporal interpolation.
+                The educational intelligence dataset is offline. Run the verified offline analytical export pipeline (<code className="font-mono text-xs bg-paper px-1.5 py-0.5 rounded border border-whisper-rule">pnpm run data:export</code>) to populate verified historical observations and machine learning estimates.
               </p>
             </CardContent>
           </Card>
@@ -49,33 +50,52 @@ export default function DashboardPage() {
 
   const { data } = dataStatus;
 
-  // World OOS observations
-  const worldOosTotal = data.observations.find(
-    (o) => o.entityCode === 'OWID_WRL' && o.indicator === 'oos_total_count' && o.year === 2018
-  );
-  const worldOosFemaleShare = data.observations.find(
-    (o) => o.entityCode === 'OWID_WRL' && o.indicator === 'oos_female_share_pct' && o.year === 2018
-  );
+  // Dynamically derive World aggregate observations for historical metrics (strictly kind === 'observed')
+  const worldOosTotal = getLatestObservation(data, 'OWID_WRL', 'oos_total_count', 'observed');
+  const worldOosFemaleShare = getLatestObservation(data, 'OWID_WRL', 'oos_female_share_pct', 'observed');
 
-  // Mean country LAYS across sovereign countries (2020 latest)
+  // Country entities (sovereign nations / territories)
+  const countryEntities = getCountryEntities(data);
+
+  // Mean country LAYS across sovereign countries (latest non-null observation per country, kind === 'observed')
   const laysObs = data.observations.filter(
-    (o) => o.indicator === 'learning_adjusted_years' && o.value !== null && o.entityCode !== 'OWID_WRL'
+    (o) =>
+      o.indicator === 'learning_adjusted_years' &&
+      o.value !== null &&
+      o.entityCode !== 'OWID_WRL' &&
+      o.kind === 'observed'
   );
-  const latestLaysByEntity = new Map<string, number>();
+  const latestLaysByEntity = new Map<string, { value: number; year: number | null }>();
   for (const obs of laysObs) {
     if (obs.value !== null) {
-      latestLaysByEntity.set(obs.entityCode, obs.value);
+      const existing = latestLaysByEntity.get(obs.entityCode);
+      if (!existing || (obs.year ?? 0) >= (existing.year ?? 0)) {
+        latestLaysByEntity.set(obs.entityCode, { value: obs.value, year: obs.year });
+      }
     }
   }
-  const laysValues = Array.from(latestLaysByEntity.values());
-  const meanLays = laysValues.length > 0 ? laysValues.reduce((a, b) => a + b, 0) / laysValues.length : 7.81;
+  const laysEntries = Array.from(latestLaysByEntity.values());
+  const meanLays =
+    laysEntries.length > 0
+      ? laysEntries.reduce((sum, item) => sum + item.value, 0) / laysEntries.length
+      : null;
+  const latestLaysYear = laysEntries.length > 0
+    ? Math.max(...laysEntries.map((e) => e.year ?? 0))
+    : null;
 
-  // Priority counts
+  // Derive priority cohorts dynamically
   const comparablePriorities = data.priorities.filter((p) => p.status === 'comparable');
   const provisionalPriorities = data.priorities.filter((p) => p.status === 'provisional');
-  const criticalCount = comparablePriorities.filter((p) => p.tier === 'Critical Priority').length;
-  const highCount = comparablePriorities.filter((p) => p.tier === 'High Priority').length;
-  const moderateCount = comparablePriorities.filter((p) => p.tier === 'Moderate / Low Priority').length;
+  const unavailablePriorities = data.priorities.filter((p) => p.status === 'unavailable');
+
+  // Group comparable priorities by tier if defined
+  const tierCounts = new Map<string, number>();
+  for (const p of comparablePriorities) {
+    if (p.tier) {
+      tierCounts.set(p.tier, (tierCounts.get(p.tier) ?? 0) + 1);
+    }
+  }
+  const hasNamedTiers = tierCounts.size > 0;
 
   return (
     <AppShell>
@@ -87,7 +107,7 @@ export default function DashboardPage() {
               <span className="text-xs font-mono uppercase tracking-wider text-secondary-ink">
                 Executive Overview
               </span>
-              <DataClassificationBadge kind="observed" year={2018} />
+              <DataClassificationBadge kind="observed" year={worldOosTotal?.year ?? latestLaysYear} />
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-charcoal">
               Global Education Intelligence
@@ -113,37 +133,37 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <StatCard
                 label="Global Out-of-School Children"
-                value={worldOosTotal?.value ? Math.round(worldOosTotal.value).toLocaleString() : '256,719,700'}
+                value={worldOosTotal?.value ? Math.round(worldOosTotal.value).toLocaleString() : '—'}
                 unit="children"
-                year={2018}
+                year={worldOosTotal?.year ?? null}
                 scope="World aggregate (OWID_WRL)"
                 sourceTitle="UNESCO Institute for Statistics via OWID"
                 kind="observed"
               />
               <StatCard
                 label="Global Female Out-of-School Share"
-                value={worldOosFemaleShare?.value ? worldOosFemaleShare.value.toFixed(1) : '49.7'}
+                value={worldOosFemaleShare?.value ? worldOosFemaleShare.value.toFixed(1) : '—'}
                 unit="%"
-                year={2018}
-                scope="World aggregate (127.5M girls)"
+                year={worldOosFemaleShare?.year ?? null}
+                scope="World aggregate gender breakdown"
                 sourceTitle="World Bank EdStats"
                 kind="observed"
               />
               <StatCard
                 label="Mean Country Learning (LAYS)"
-                value={meanLays.toFixed(2)}
+                value={meanLays !== null ? meanLays.toFixed(2) : '—'}
                 unit="years"
-                year={2020}
-                scope={`Unweighted country mean (${laysValues.length} nations)`}
+                year={latestLaysYear}
+                scope={`Unweighted country mean (${laysEntries.length} reporting nations)`}
                 sourceTitle="World Bank Human Capital Index"
                 kind="observed"
               />
               <StatCard
-                label="Countries & Territories Tracked"
+                label="Entities Analyzed"
                 value={String(data.entities.length)}
                 unit="entities"
-                year={2020}
-                scope="204 sovereign/territories + 1 World"
+                year={latestLaysYear}
+                scope={`${countryEntities.length} sovereign / territories + aggregates`}
                 sourceTitle="EduPulse Harmonized Dataset"
                 kind="observed"
               />
@@ -170,60 +190,99 @@ export default function DashboardPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                  <div className="p-3.5 rounded border border-[#FCA5A5] bg-[#FEE2E2]">
-                    <div className="text-xs font-semibold text-status-critical uppercase tracking-wider">
-                      Critical Priority
-                    </div>
-                    <div className="text-2xl font-bold text-charcoal mt-1 tabular-nums">
-                      {criticalCount}
-                    </div>
-                    <div className="text-[11px] text-secondary-ink mt-0.5">
-                      Composite score &ge; 40
-                    </div>
-                  </div>
+                {hasNamedTiers ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    {Array.from(tierCounts.entries()).map(([tierName, count]) => {
+                      const isCritical = tierName.toLowerCase().includes('critical');
+                      const isHigh = tierName.toLowerCase().includes('high');
+                      return (
+                        <div
+                          key={tierName}
+                          className={`p-3.5 rounded border ${
+                            isCritical
+                              ? 'border-[#FCA5A5] bg-[#FEE2E2]'
+                              : isHigh
+                              ? 'border-[#FCD34D] bg-[#FEF3C7]'
+                              : 'border-whisper-rule bg-paper'
+                          }`}
+                        >
+                          <div
+                            className={`text-xs font-semibold uppercase tracking-wider ${
+                              isCritical
+                                ? 'text-status-critical'
+                                : isHigh
+                                ? 'text-status-caution'
+                                : 'text-secondary-ink'
+                            }`}
+                          >
+                            {tierName.replace(' Priority', '')}
+                          </div>
+                          <div className="text-2xl font-bold text-charcoal mt-1 tabular-nums">
+                            {count}
+                          </div>
+                          <div className="text-[11px] text-secondary-ink mt-0.5">
+                            Comparable records
+                          </div>
+                        </div>
+                      );
+                    })}
 
-                  <div className="p-3.5 rounded border border-[#FCD34D] bg-[#FEF3C7]">
-                    <div className="text-xs font-semibold text-status-caution uppercase tracking-wider">
-                      High Priority
-                    </div>
-                    <div className="text-2xl font-bold text-charcoal mt-1 tabular-nums">
-                      {highCount}
-                    </div>
-                    <div className="text-[11px] text-secondary-ink mt-0.5">
-                      Composite score 25–39
+                    <div className="p-3.5 rounded border border-dashed border-whisper-rule bg-paper">
+                      <div className="text-xs font-semibold text-secondary-ink uppercase tracking-wider">
+                        Provisional
+                      </div>
+                      <div className="text-2xl font-bold text-charcoal mt-1 tabular-nums">
+                        {provisionalPriorities.length}
+                      </div>
+                      <div className="text-[11px] text-secondary-ink mt-0.5">
+                        Incomplete data (&lt;3 metrics)
+                      </div>
                     </div>
                   </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="p-3.5 rounded border border-[#BBDAC7] bg-[#EAF3EE]">
+                      <div className="text-xs font-semibold text-status-complete uppercase tracking-wider">
+                        Comparable Cohort
+                      </div>
+                      <div className="text-2xl font-bold text-charcoal mt-1 tabular-nums">
+                        {comparablePriorities.length}
+                      </div>
+                      <div className="text-[11px] text-secondary-ink mt-0.5">
+                        Complete dimension coverage
+                      </div>
+                    </div>
 
-                  <div className="p-3.5 rounded border border-whisper-rule bg-paper">
-                    <div className="text-xs font-semibold text-secondary-ink uppercase tracking-wider">
-                      Moderate / Lower
+                    <div className="p-3.5 rounded border border-[#FCD34D] bg-[#FEF3C7]">
+                      <div className="text-xs font-semibold text-status-caution uppercase tracking-wider">
+                        Provisional Records
+                      </div>
+                      <div className="text-2xl font-bold text-charcoal mt-1 tabular-nums">
+                        {provisionalPriorities.length}
+                      </div>
+                      <div className="text-[11px] text-secondary-ink mt-0.5">
+                        Partial dimension coverage
+                      </div>
                     </div>
-                    <div className="text-2xl font-bold text-charcoal mt-1 tabular-nums">
-                      {moderateCount}
-                    </div>
-                    <div className="text-[11px] text-secondary-ink mt-0.5">
-                      Composite score &lt; 25
-                    </div>
-                  </div>
 
-                  <div className="p-3.5 rounded border border-dashed border-whisper-rule bg-paper">
-                    <div className="text-xs font-semibold text-secondary-ink uppercase tracking-wider">
-                      Provisional
-                    </div>
-                    <div className="text-2xl font-bold text-charcoal mt-1 tabular-nums">
-                      {provisionalPriorities.length}
-                    </div>
-                    <div className="text-[11px] text-secondary-ink mt-0.5">
-                      Incomplete data (&lt;3 metrics)
+                    <div className="p-3.5 rounded border border-whisper-rule bg-paper">
+                      <div className="text-xs font-semibold text-secondary-ink uppercase tracking-wider">
+                        Unavailable
+                      </div>
+                      <div className="text-2xl font-bold text-charcoal mt-1 tabular-nums">
+                        {unavailablePriorities.length}
+                      </div>
+                      <div className="text-[11px] text-secondary-ink mt-0.5">
+                        Insufficient indicator data
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
 
                 <div className="p-3 rounded bg-paper border border-whisper-rule text-xs text-secondary-ink space-y-1">
                   <p className="font-medium text-charcoal">Methodological Separation Rule:</p>
                   <p>
-                    {comparablePriorities.length} countries possess contemporaneous coverage across all three baseline dimensions (learning deficit, no-formal education share, and out-of-school burden) and constitute the comparable ranking. {provisionalPriorities.length} countries have missing indicators and are assessed provisionally without direct rank assignment.
+                    Entities possessing verified coverage across all required baseline dimensions constitute the comparable ranking ({comparablePriorities.length} entities). Entities lacking indicators ({provisionalPriorities.length} provisional, {unavailablePriorities.length} unavailable) are assessed separately and are never ranked directly against the complete cohort.
                   </p>
                 </div>
               </CardContent>
@@ -245,7 +304,7 @@ export default function DashboardPage() {
                 </CardHeader>
                 <CardContent className="text-xs text-secondary-ink space-y-2">
                   <p>
-                    Browse longitudinal indicators across 205 entities with explicit historical timestamps and data provenance.
+                    Browse longitudinal indicators across all {data.entities.length} tracked entities with explicit historical timestamps and data provenance.
                   </p>
                   <Link
                     href="/explore"
@@ -270,7 +329,7 @@ export default function DashboardPage() {
                 </CardHeader>
                 <CardContent className="text-xs text-secondary-ink space-y-2">
                   <p>
-                    Machine learning predictions of Learning-Adjusted Years with reported CV metrics (R&sup2; .744) and strict research boundaries.
+                    Machine learning predictions of Learning-Adjusted Years with model benchmarks and strict research boundaries.
                   </p>
                   <Link
                     href="/learning"
@@ -333,12 +392,12 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent className="space-y-3 text-xs text-secondary-ink leading-relaxed">
                 <div>
-                  <strong className="text-charcoal block">1. No Zero Coercion</strong>
-                  Missing historical observations are rendered strictly as &lsquo;—&rsquo; and never imputed as zero.
+                  <strong className="text-charcoal block">1. Explicit Observation Kind</strong>
+                  Historical indicators strictly filter for verified observed records (<code className="font-mono">kind === &apos;observed&apos;</code>) and are never coerced to zero.
                 </div>
                 <div>
                   <strong className="text-charcoal block">2. Historical Year Retention</strong>
-                  Observations preserve their authentic collection year (2015&ndash;2020) rather than assuming contemporaneousness.
+                  Observations preserve their authentic collection years rather than assuming contemporaneousness.
                 </div>
                 <div>
                   <strong className="text-charcoal block">3. Model Residual Interpretation</strong>
@@ -346,7 +405,7 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <strong className="text-charcoal block">4. Integer Minor Units</strong>
-                  Financial calculations use cents/kobo minor units to guarantee exact affordability without floating-point drift.
+                  Financial calculations use minor currency units to guarantee exact affordability without floating-point drift.
                 </div>
               </CardContent>
             </Card>

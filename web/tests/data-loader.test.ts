@@ -4,6 +4,7 @@ import {
   loadEducationData,
   formatIndicatorValue,
   getEntityByCode,
+  getObservationsForEntity,
   getLatestObservation,
   getHistoricalObservations,
   getComparablePriorities,
@@ -56,6 +57,184 @@ describe('Data Integration Foundation & Loader (Isolated Fixtures)', () => {
       const comparable = getComparablePriorities(result.data);
       expect(comparable).toHaveLength(1);
       expect(comparable[0].status).toBe('comparable');
+    }
+  });
+
+  it('explicitly filters observations by kind === "observed" and excludes non-observed records', () => {
+    // Construct test payload with mixed kinds: observed, predicted, scenario
+    const mockData = {
+      schemaVersion: '1.0.0' as const,
+      methodologyVersion: 'test-v1',
+      sources: [{ id: 's1', title: 'Source 1', url: 'http://test', licenceStatus: 'verified' as const }],
+      entities: [{ code: 'NGA', name: 'Nigeria', entityType: 'country_or_territory' as const }],
+      observations: [
+        {
+          entityCode: 'NGA',
+          indicator: 'learning_adjusted_years' as const,
+          year: 2018,
+          value: 4.8,
+          unit: 'years' as const,
+          sourceId: 's1',
+          kind: 'observed' as const,
+        },
+        {
+          entityCode: 'NGA',
+          indicator: 'learning_adjusted_years' as const,
+          year: 2020,
+          value: 5.038,
+          unit: 'years' as const,
+          sourceId: 's1',
+          kind: 'observed' as const,
+        },
+        {
+          entityCode: 'NGA',
+          indicator: 'learning_adjusted_years' as const,
+          year: 2025,
+          value: 6.2,
+          unit: 'years' as const,
+          sourceId: 's1',
+          kind: 'predicted' as const, // Model prediction, not observed
+        },
+        {
+          entityCode: 'NGA',
+          indicator: 'learning_adjusted_years' as const,
+          year: 2030,
+          value: 7.0,
+          unit: 'years' as const,
+          sourceId: 's1',
+          kind: 'scenario' as const, // Scenario simulation, not observed
+        },
+      ],
+      priorities: [],
+      modelMetrics: [],
+      predictions: [],
+    };
+
+    // getObservationsForEntity defaults to kind === 'observed'
+    const observedObs = getObservationsForEntity(mockData, 'NGA');
+    expect(observedObs).toHaveLength(2);
+    expect(observedObs.every((o) => o.kind === 'observed')).toBe(true);
+
+    // getLatestObservation defaults to kind === 'observed'
+    const latestObs = getLatestObservation(mockData, 'NGA', 'learning_adjusted_years');
+    expect(latestObs).toBeDefined();
+    expect(latestObs?.kind).toBe('observed');
+    expect(latestObs?.year).toBe(2020);
+    expect(latestObs?.value).toBe(5.038); // Not 6.2 or 7.0
+
+    // getHistoricalObservations defaults to kind === 'observed'
+    const history = getHistoricalObservations(mockData, 'NGA', 'learning_adjusted_years');
+    expect(history).toHaveLength(2);
+    expect(history.map((h) => h.year)).toEqual([2018, 2020]);
+  });
+
+  it('correctly handles A03 candidate research exports with provisional and unavailable assessments', () => {
+    const a03CandidatePayload = {
+      schemaVersion: '1.0.0' as const,
+      methodologyVersion: '2026.03-research-v2',
+      sources: [
+        { id: 'owid_lays', title: 'LAYS', url: 'http://test', licenceStatus: 'verified' as const },
+      ],
+      entities: [
+        { code: 'NER', name: 'Niger', entityType: 'country_or_territory' as const },
+        { code: 'AFG', name: 'Afghanistan', entityType: 'country_or_territory' as const },
+        { code: 'AND', name: 'Andorra', entityType: 'country_or_territory' as const },
+      ],
+      observations: [
+        {
+          entityCode: 'NER',
+          indicator: 'learning_adjusted_years' as const,
+          year: 2020,
+          value: 2.8,
+          unit: 'years' as const,
+          sourceId: 'owid_lays',
+          kind: 'observed' as const,
+        },
+      ],
+      priorities: [
+        {
+          entityCode: 'NER',
+          score: 82.4,
+          tier: 'Critical Priority',
+          available: 3,
+          required: 3,
+          status: 'comparable' as const,
+          components: {
+            learning_deficit_norm: 0.8,
+            no_formal_edu_norm: 0.75,
+            oos_burden_norm: 0.9,
+          },
+        },
+        {
+          entityCode: 'AFG',
+          score: null, // Provisional: null score
+          tier: null, // Provisional: null tier
+          available: 2,
+          required: 3,
+          status: 'provisional' as const,
+          components: {
+            learning_deficit_norm: 0.7,
+            no_formal_edu_norm: null,
+            oos_burden_norm: 0.85,
+          },
+        },
+        {
+          entityCode: 'AND',
+          score: null,
+          tier: null,
+          available: 0,
+          required: 3,
+          status: 'unavailable' as const,
+          components: {
+            learning_deficit_norm: null,
+            no_formal_edu_norm: null,
+            oos_burden_norm: null,
+          },
+        },
+      ],
+      modelMetrics: [
+        {
+          model: 'RandomForestRegressor (Tuned)',
+          r2: 0.744,
+          maeYears: 1.005,
+          rmseYears: 1.264,
+          evaluation: 'out_of_fold' as const,
+        },
+      ],
+      predictions: [
+        {
+          entityCode: 'NER',
+          observedYears: 2.8,
+          observedYear: 2020,
+          estimatedYears: 3.1,
+          evaluation: 'out_of_fold' as const,
+          residualYears: -0.3,
+        },
+        {
+          entityCode: 'AND',
+          observedYears: null,
+          observedYear: null,
+          estimatedYears: 8.5,
+          evaluation: 'unlabelled_inference' as const,
+          residualYears: null,
+        },
+      ],
+    };
+
+    const parseResult = EducationExportPayloadSchema.safeParse(a03CandidatePayload);
+    expect(parseResult.success).toBe(true);
+
+    if (parseResult.success) {
+      const data = parseResult.data;
+      expect(data.priorities).toHaveLength(3);
+      expect(data.priorities[0].status).toBe('comparable');
+      expect(data.priorities[1].status).toBe('provisional');
+      expect(data.priorities[1].score).toBeNull();
+      expect(data.priorities[1].tier).toBeNull();
+      expect(data.priorities[2].status).toBe('unavailable');
+      expect(data.modelMetrics[0].evaluation).toBe('out_of_fold');
+      expect(data.predictions[0].evaluation).toBe('out_of_fold');
+      expect(data.predictions[1].evaluation).toBe('unlabelled_inference');
     }
   });
 

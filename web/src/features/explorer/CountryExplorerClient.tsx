@@ -30,9 +30,20 @@ interface CountryExplorerClientProps {
 export function CountryExplorerClient({ entities }: CountryExplorerClientProps) {
   const [searchQuery, setSearchQuery] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState<'all' | EntityType>('all');
-  const [tierFilter, setTierFilter] = React.useState<'all' | 'critical' | 'high' | 'moderate' | 'provisional'>('all');
+  const [tierFilter, setTierFilter] = React.useState<string>('all');
   const [currentPage, setCurrentPage] = React.useState(1);
   const pageSize = 20;
+
+  // Dynamically derive available priority tiers from data
+  const availableTiers = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const e of entities) {
+      if (e.priority?.status === 'comparable' && e.priority.tier) {
+        set.add(e.priority.tier);
+      }
+    }
+    return Array.from(set);
+  }, [entities]);
 
   const filtered = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -44,16 +55,16 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
       // Type filter
       const matchesType = typeFilter === 'all' || e.entityType === typeFilter;
 
-      // Tier filter
+      // Tier/Status filter
       let matchesTier = true;
-      if (tierFilter === 'critical') {
-        matchesTier = e.priority?.status === 'comparable' && e.priority.tier === 'Critical Priority';
-      } else if (tierFilter === 'high') {
-        matchesTier = e.priority?.status === 'comparable' && e.priority.tier === 'High Priority';
-      } else if (tierFilter === 'moderate') {
-        matchesTier = e.priority?.status === 'comparable' && (e.priority.tier?.includes('Moderate') ?? false);
+      if (tierFilter === 'all') {
+        matchesTier = true;
       } else if (tierFilter === 'provisional') {
         matchesTier = e.priority?.status === 'provisional';
+      } else if (tierFilter === 'unavailable') {
+        matchesTier = e.priority?.status === 'unavailable' || !e.priority;
+      } else {
+        matchesTier = e.priority?.status === 'comparable' && e.priority.tier === tierFilter;
       }
 
       return matchesSearch && matchesType && matchesTier;
@@ -76,12 +87,13 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
       {/* Search and Filters Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-secondary-ink pointer-events-none" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-secondary-ink pointer-events-none" aria-hidden="true" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by country name or ISO code (e.g. Nigeria, NGA)..."
+            aria-label="Search by country name or ISO code"
             className="w-full pl-9 pr-8 py-2 text-sm bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-2 focus:ring-forest focus:border-forest text-charcoal placeholder:text-secondary-ink"
           />
           {searchQuery && (
@@ -90,7 +102,7 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary-ink hover:text-charcoal p-0.5"
               aria-label="Clear search"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -100,6 +112,7 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'all' | EntityType)}
+            aria-label="Filter by entity type"
             className="text-xs bg-surface border border-whisper-rule rounded px-2.5 py-2 text-charcoal focus:outline-none focus:ring-1 focus:ring-forest"
           >
             <option value="all">All Entities ({entities.length})</option>
@@ -107,21 +120,21 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
             <option value="aggregate">Global Aggregates</option>
           </select>
 
-          {/* Priority Tier Filter */}
+          {/* Priority Status / Tier Filter */}
           <select
             value={tierFilter}
-            onChange={(e) =>
-              setTierFilter(
-                e.target.value as 'all' | 'critical' | 'high' | 'moderate' | 'provisional'
-              )
-            }
+            onChange={(e) => setTierFilter(e.target.value)}
+            aria-label="Filter by priority status"
             className="text-xs bg-surface border border-whisper-rule rounded px-2.5 py-2 text-charcoal focus:outline-none focus:ring-1 focus:ring-forest"
           >
             <option value="all">All Priority Statuses</option>
-            <option value="critical">Critical Priority</option>
-            <option value="high">High Priority</option>
-            <option value="moderate">Moderate / Lower Priority</option>
+            {availableTiers.map((tier) => (
+              <option key={tier} value={tier}>
+                {tier}
+              </option>
+            ))}
             <option value="provisional">Provisional Records</option>
+            <option value="unavailable">Unavailable / Unassessed</option>
           </select>
         </div>
       </div>
@@ -160,23 +173,21 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[220px]">Entity</TableHead>
-              <TableHead className="w-[80px]">ISO</TableHead>
-              <TableHead className="text-right">Out-of-School Children</TableHead>
+              <TableHead className="w-[200px]">Entity</TableHead>
+              <TableHead className="w-[70px]">ISO</TableHead>
+              <TableHead className="w-[110px]">Type</TableHead>
+              <TableHead className="text-right">Out-of-School</TableHead>
               <TableHead className="text-right">No Formal Edu</TableHead>
               <TableHead className="text-right">LAYS (Years)</TableHead>
-              <TableHead className="w-[170px]">Priority Assessment</TableHead>
+              <TableHead className="w-[140px]">Priority Status</TableHead>
               <TableHead className="w-[80px] text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {paginated.map((item) => {
-              const oosFormatted = formatIndicatorValue(item.oos.value, 'persons');
-              const noFormalFormatted = formatIndicatorValue(item.noFormal.value, 'percent', 1);
-              const laysFormatted = formatIndicatorValue(item.lays.value, 'years', 2);
-              const scoreDisplay = item.priority?.score !== null && item.priority?.score !== undefined
-                ? item.priority.score.toFixed(1)
-                : '—';
+              const oosFormatted = formatIndicatorValue(item.oos.value, 'count');
+              const noFormalFormatted = formatIndicatorValue(item.noFormal.value, 'pct');
+              const laysFormatted = formatIndicatorValue(item.lays.value, 'years');
 
               return (
                 <TableRow key={item.code} className="hover:bg-paper/60 transition-colors">
@@ -191,12 +202,17 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
                   <TableCell className="font-mono text-xs text-secondary-ink">
                     {item.code}
                   </TableCell>
+                  <TableCell className="text-xs text-secondary-ink capitalize">
+                    {item.entityType.replace(/_/g, ' ')}
+                  </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">
                     {item.oos.value !== null ? (
                       <div className="flex flex-col items-end">
                         <span className="text-charcoal font-medium">{oosFormatted.display}</span>
                         {item.oos.year && (
-                          <span className="text-[10px] text-secondary-ink">({item.oos.year})</span>
+                          <span className="text-[10px] text-secondary-ink">
+                            ({item.oos.year})
+                          </span>
                         )}
                       </div>
                     ) : (
@@ -208,7 +224,9 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
                       <div className="flex flex-col items-end">
                         <span className="text-charcoal font-medium">{noFormalFormatted.display}</span>
                         {item.noFormal.year && (
-                          <span className="text-[10px] text-secondary-ink">({item.noFormal.year})</span>
+                          <span className="text-[10px] text-secondary-ink">
+                            ({item.noFormal.year})
+                          </span>
                         )}
                       </div>
                     ) : (
@@ -220,7 +238,9 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
                       <div className="flex flex-col items-end">
                         <span className="text-charcoal font-medium">{laysFormatted.display}</span>
                         {item.lays.year && (
-                          <span className="text-[10px] text-secondary-ink">({item.lays.year})</span>
+                          <span className="text-[10px] text-secondary-ink">
+                            ({item.lays.year})
+                          </span>
                         )}
                       </div>
                     ) : (
@@ -229,25 +249,25 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
                   </TableCell>
                   <TableCell>
                     {item.priority ? (
-                      item.priority.status === 'comparable' ? (
-                        <Badge
-                          variant={
-                            item.priority.tier === 'Critical Priority'
+                      <Badge
+                        variant={
+                          item.priority.status === 'comparable'
+                            ? item.priority.tier === 'Critical Priority'
                               ? 'critical'
                               : item.priority.tier === 'High Priority'
                               ? 'caution'
                               : 'default'
-                          }
-                        >
-                          {(item.priority.tier ?? '').replace(' Priority', '')} ({scoreDisplay})
-                        </Badge>
-                      ) : (
-                        <Badge variant="unavailable">
-                          Provisional ({scoreDisplay})
-                        </Badge>
-                      )
+                            : 'unavailable'
+                        }
+                      >
+                        {item.priority.status === 'comparable'
+                          ? (item.priority.tier ?? 'Comparable')
+                          : item.priority.status === 'provisional'
+                          ? 'Provisional'
+                          : 'Unavailable'}
+                      </Badge>
                     ) : (
-                      <span className="text-xs text-secondary-ink">—</span>
+                      <span className="text-secondary-ink/60 text-xs font-mono">—</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
@@ -255,7 +275,7 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
                       href={`/explore/${item.code.toLowerCase()}`}
                       className="inline-flex items-center gap-1 text-xs font-medium text-forest hover:underline"
                     >
-                      Profile <ArrowRight className="w-3 h-3" />
+                      View <ArrowRight className="w-3 h-3" aria-hidden="true" />
                     </Link>
                   </TableCell>
                 </TableRow>
@@ -267,12 +287,13 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
 
       {/* Pagination Controls */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
+        <nav aria-label="Country explorer pagination" className="flex items-center justify-between pt-2">
           <Button
             variant="outline"
             size="sm"
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             disabled={currentPage === 1}
+            aria-label="Go to previous page"
           >
             Previous
           </Button>
@@ -284,10 +305,11 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
             size="sm"
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             disabled={currentPage === totalPages}
+            aria-label="Go to next page"
           >
             Next
           </Button>
-        </div>
+        </nav>
       )}
     </div>
   );

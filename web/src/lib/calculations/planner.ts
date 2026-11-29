@@ -49,23 +49,40 @@ export interface PlannerComparison {
 /**
  * Converts a major currency value to integer minor units (e.g. cents, kobo).
  * Avoids IEEE-754 floating point precision errors.
+ * Rejects unsupported currency precision rather than silently rounding monetary inputs.
  */
 export function toMinorUnits(value: number, decimals = 2): number {
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 4) {
+    throw new Error(`Invalid currencyDecimals: ${decimals}. Must be an integer between 0 and 4.`);
+  }
   if (!Number.isFinite(value) || value < 0) {
     throw new Error(`Invalid monetary amount: ${value}. Must be a non-negative finite number.`);
   }
+
   const factor = Math.pow(10, decimals);
-  const minor = Math.round((value + Number.EPSILON) * factor);
-  if (!Number.isSafeInteger(minor)) {
+  const scaled = value * factor;
+  const rounded = Math.round(scaled);
+
+  // Validate that input does not have finer precision than supported by decimals
+  if (Math.abs(scaled - rounded) > 1e-7) {
+    throw new Error(
+      `Unsupported currency precision: ${value} has more fractional digits than allowed for ${decimals} decimal places.`
+    );
+  }
+
+  if (!Number.isSafeInteger(rounded)) {
     throw new Error(`Monetary amount exceeds safe integer bounds: ${value}`);
   }
-  return minor;
+  return rounded;
 }
 
 /**
  * Converts integer minor units back to major units.
  */
 export function toMajorUnits(minor: number, decimals = 2): number {
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 4) {
+    throw new Error(`Invalid currencyDecimals: ${decimals}. Must be an integer between 0 and 4.`);
+  }
   if (!Number.isSafeInteger(minor)) {
     throw new Error(`Minor unit amount exceeds safe integer bounds: ${minor}`);
   }
@@ -78,7 +95,20 @@ export function toMajorUnits(minor: number, decimals = 2): number {
  */
 export function validatePlannerInputs(inputs: PlannerInputs): string[] {
   const errors: string[] = [];
-  const decimals = inputs.currencyDecimals ?? 2;
+
+  if (inputs.currencyDecimals !== undefined) {
+    if (!Number.isInteger(inputs.currencyDecimals) || inputs.currencyDecimals < 0 || inputs.currencyDecimals > 4) {
+      errors.push('Currency decimals must be an integer between 0 and 4.');
+    }
+  }
+
+  const decimals =
+    inputs.currencyDecimals !== undefined &&
+    Number.isInteger(inputs.currencyDecimals) &&
+    inputs.currencyDecimals >= 0 &&
+    inputs.currencyDecimals <= 4
+      ? inputs.currencyDecimals
+      : 2;
 
   if (!Number.isInteger(inputs.targetLearners) || inputs.targetLearners < 0) {
     errors.push('Target learners (L) must be a non-negative integer.');
@@ -103,8 +133,9 @@ export function validatePlannerInputs(inputs: PlannerInputs): string[] {
   } else {
     try {
       toMinorUnits(inputs.budget, decimals);
-    } catch {
-      errors.push('Budget in minor currency units exceeds maximum safe integer limit.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Invalid monetary amount';
+      errors.push(`Budget: ${msg}`);
     }
   }
 
@@ -116,8 +147,9 @@ export function validatePlannerInputs(inputs: PlannerInputs): string[] {
       if (minor <= 0) {
         errors.push('New unit cost in minor currency units must be at least 1 minor unit.');
       }
-    } catch {
-      errors.push('New unit cost in minor currency units exceeds maximum safe integer limit.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Invalid monetary amount';
+      errors.push(`New unit cost: ${msg}`);
     }
   }
 
@@ -132,8 +164,9 @@ export function validatePlannerInputs(inputs: PlannerInputs): string[] {
   } else {
     try {
       toMinorUnits(inputs.reusedUnitCost, decimals);
-    } catch {
-      errors.push('Reused unit cost in minor currency units exceeds maximum safe integer limit.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Invalid monetary amount';
+      errors.push(`Reused unit cost: ${msg}`);
     }
   }
 

@@ -118,6 +118,48 @@ describe('Sustainable Resource Planner Calculation Engine', () => {
       expect(result.scenarios.newOnly.remainingBudget).toBe(9.99);
       expect(result.scenarios.newOnly.remainingBudgetMinor).toBe(999);
     });
+
+    it('rejects unsupported currency precision rather than silently rounding monetary inputs', () => {
+      // 100.555 has 3 decimal places when currencyDecimals = 2
+      expect(() => toMinorUnits(100.555, 2)).toThrow(/Unsupported currency precision/);
+      expect(() => toMinorUnits(10.5, 0)).toThrow(/Unsupported currency precision/);
+      expect(() => toMinorUnits(5.12345, 4)).toThrow(/Unsupported currency precision/);
+
+      // In planner inputs
+      const invalidInputs: PlannerInputs = {
+        targetLearners: 10,
+        booksPerLearner: 1,
+        budget: 1000.555, // 3 decimal places
+        newUnitCost: 10.0,
+        reusableStock: 0,
+        reusedUnitCost: 5.0,
+        currencyDecimals: 2,
+      };
+
+      const errors = validatePlannerInputs(invalidInputs);
+      expect(errors.some((e) => e.includes('Unsupported currency precision'))).toBe(true);
+      expect(() => calculatePlannerScenarios(invalidInputs)).toThrow(/Unsupported currency precision/);
+    });
+
+    it('validates currencyDecimals to be an integer between 0 and 4', () => {
+      expect(() => toMinorUnits(100, -1)).toThrow(/Invalid currencyDecimals/);
+      expect(() => toMinorUnits(100, 5)).toThrow(/Invalid currencyDecimals/);
+      expect(() => toMinorUnits(100, 2.5)).toThrow(/Invalid currencyDecimals/);
+      expect(() => toMajorUnits(100, 5)).toThrow(/Invalid currencyDecimals/);
+
+      const invalidDecimalsInputs: PlannerInputs = {
+        targetLearners: 10,
+        booksPerLearner: 1,
+        budget: 1000,
+        newUnitCost: 10,
+        reusableStock: 0,
+        reusedUnitCost: 5,
+        currencyDecimals: 6,
+      };
+
+      const errors = validatePlannerInputs(invalidDecimalsInputs);
+      expect(errors.some((e) => e.includes('Currency decimals must be an integer between 0 and 4'))).toBe(true);
+    });
   });
 
   describe('Safe Integer Boundaries & Overflow Prevention', () => {

@@ -17,7 +17,7 @@ export default function ExplorePage() {
               Country Education Explorer
             </h1>
             <p className="text-sm text-secondary-ink mt-1">
-              Searchable indicator database covering 205 entities (2015–2020) with provenance and missing-data indicators.
+              Searchable indicator database with provenance, observation years, and missing-data indicators.
             </p>
           </div>
 
@@ -25,18 +25,17 @@ export default function ExplorePage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Screen Specification (Awaiting Synchronized Data)</CardTitle>
+              <CardTitle>Country Explorer Offline Notice</CardTitle>
               <CardDescription>
-                Per docs/STITCH.md and docs/REQUIREMENTS.md (R02 P0):
+                Educational indicators and country profiles are temporarily unavailable.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-secondary-ink leading-relaxed">
               <p>
-                Search entities, filter indicators and years, view data sources and units.
-                Missing values are rendered as explicit unavailable states (&lsquo;—&rsquo;), never zero.
+                The Country Education Explorer provides longitudinal indicator exploration, missing value tracking (&lsquo;—&rsquo;), and gender disaggregation across sovereign entities and regional aggregates.
               </p>
               <p>
-                Select any country or territory to inspect its longitudinal profile and gender disparities.
+                Please ensure the validated research export is generated and placed in the application data directory.
               </p>
             </CardContent>
           </Card>
@@ -47,11 +46,11 @@ export default function ExplorePage() {
 
   const { data } = dataStatus;
 
-  // Build entity summaries
+  // Build entity summaries strictly filtering observed indicator records
   const summaries: EntitySummary[] = data.entities.map((entity) => {
-    const oosObs = getLatestObservation(data, entity.code, 'oos_total_count');
-    const noFormalObs = getLatestObservation(data, entity.code, 'no_formal_edu_pct');
-    const laysObs = getLatestObservation(data, entity.code, 'learning_adjusted_years');
+    const oosObs = getLatestObservation(data, entity.code, 'oos_total_count', 'observed');
+    const noFormalObs = getLatestObservation(data, entity.code, 'no_formal_edu_pct', 'observed');
+    const laysObs = getLatestObservation(data, entity.code, 'learning_adjusted_years', 'observed');
     const priority = data.priorities.find((p) => p.entityCode.toUpperCase() === entity.code.toUpperCase());
 
     return {
@@ -95,7 +94,7 @@ export default function ExplorePage() {
               Country Education Explorer
             </h1>
             <p className="text-sm text-secondary-ink mt-0.5">
-              Longitudinal educational indicator database covering 205 entities with authentic observation years and provenance.
+              Longitudinal educational indicator database covering {data.entities.length} entities with authentic observation years and provenance.
             </p>
           </div>
         </div>

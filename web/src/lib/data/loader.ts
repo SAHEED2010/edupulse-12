@@ -6,6 +6,7 @@ import type {
   Entity,
   Observation,
   IndicatorId,
+  ObservationKind,
   Priority,
 } from '@/types/data-contract';
 import { EducationExportPayloadSchema } from '@/lib/validation/schemas';
@@ -92,31 +93,37 @@ export function getAggregateEntities(data: EducationExportPayload): Entity[] {
 }
 
 /**
- * Returns all observations for an entity code.
+ * Returns observations for an entity code, explicitly filtering for observed historical data by default.
  */
 export function getObservationsForEntity(
   data: EducationExportPayload,
-  entityCode: string
+  entityCode: string,
+  kind: ObservationKind = 'observed'
 ): Observation[] {
   return data.observations.filter(
-    (obs) => obs.entityCode.toUpperCase() === entityCode.toUpperCase()
+    (obs) =>
+      obs.entityCode.toUpperCase() === entityCode.toUpperCase() &&
+      obs.kind === kind
   );
 }
 
 /**
  * Retrieves the latest non-null observation for a specific indicator.
  * Guardrail: Retains the actual historical observation year; does NOT assume contemporaneous dates.
+ * Explicitly filters for kind === 'observed' by default.
  */
 export function getLatestObservation(
   data: EducationExportPayload,
   entityCode: string,
-  indicator: IndicatorId
+  indicator: IndicatorId,
+  kind: ObservationKind = 'observed'
 ): Observation | undefined {
   const matching = data.observations.filter(
     (obs) =>
       obs.entityCode.toUpperCase() === entityCode.toUpperCase() &&
       obs.indicator === indicator &&
-      obs.value !== null
+      obs.value !== null &&
+      obs.kind === kind
   );
 
   if (matching.length === 0) return undefined;
@@ -127,17 +134,20 @@ export function getLatestObservation(
 
 /**
  * Retrieves historical observations for a specific entity and indicator, sorted chronologically.
+ * Explicitly filters for kind === 'observed' by default.
  */
 export function getHistoricalObservations(
   data: EducationExportPayload,
   entityCode: string,
-  indicator: IndicatorId
+  indicator: IndicatorId,
+  kind: ObservationKind = 'observed'
 ): Observation[] {
   return data.observations
     .filter(
       (obs) =>
         obs.entityCode.toUpperCase() === entityCode.toUpperCase() &&
-        obs.indicator === indicator
+        obs.indicator === indicator &&
+        obs.kind === kind
     )
     .sort((a, b) => (a.year ?? 0) - (b.year ?? 0));
 }
@@ -151,10 +161,17 @@ export function getComparablePriorities(data: EducationExportPayload): Priority[
 }
 
 /**
- * Returns provisional priority assessments (<3 components present).
+ * Returns provisional priority assessments (<3 components present, but >0).
  */
 export function getProvisionalPriorities(data: EducationExportPayload): Priority[] {
   return data.priorities.filter((p) => p.status === 'provisional');
+}
+
+/**
+ * Returns unavailable priority assessments (0 components present).
+ */
+export function getUnavailablePriorities(data: EducationExportPayload): Priority[] {
+  return data.priorities.filter((p) => p.status === 'unavailable');
 }
 
 export { formatIndicatorValue, type FormattedValue } from './formatters';
