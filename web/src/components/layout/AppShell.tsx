@@ -12,6 +12,7 @@ import {
   AlertCircle,
   Menu,
   X,
+  ChevronRight,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -19,7 +20,8 @@ export interface NavItem {
   title: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
-  description?: string;
+  step: string;
+  badge?: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -27,37 +29,38 @@ export const NAV_ITEMS: NavItem[] = [
     title: 'Overview',
     href: '/dashboard',
     icon: BarChart3,
-    description: 'Global baseline & education access metrics',
+    step: '01',
   },
   {
-    title: 'Explorer',
+    title: 'Country Explorer',
     href: '/explore',
     icon: Compass,
-    description: 'Country profiles & historical indicators',
+    step: '02',
   },
   {
     title: 'Priorities',
     href: '/priorities',
     icon: AlertCircle,
-    description: 'Comparable & provisional priority cohorts',
+    step: '03',
   },
   {
     title: 'Learning',
     href: '/learning',
     icon: GraduationCap,
-    description: 'Learning-adjusted years & model insights',
+    step: '04',
   },
   {
     title: 'Resource Planner',
     href: '/planner',
     icon: Calculator,
-    description: 'Sustainable material allocation & scenario modeling',
+    step: 'Flagship',
+    badge: 'SDG 12',
   },
   {
     title: 'Methodology',
     href: '/methodology',
     icon: FileText,
-    description: 'Data provenance, definitions & research limitations',
+    step: 'Ethics',
   },
 ];
 
@@ -69,7 +72,7 @@ export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
-  // Close mobile menu on escape key
+  // Close mobile menu on Escape key
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && mobileMenuOpen) {
@@ -85,38 +88,53 @@ export function AppShell({ children }: AppShellProps) {
     setMobileMenuOpen(false);
   }, [pathname]);
 
+  // Find active navigation item
+  const currentNavItem = NAV_ITEMS.find((item) =>
+    pathname === item.href || (item.href !== '/' && pathname?.startsWith(`${item.href}/`))
+  );
+
   return (
     <div className="min-h-[100dvh] flex flex-col bg-paper text-charcoal">
       {/* 64px Top Bar */}
       <header className="h-[64px] border-b border-whisper-rule bg-surface sticky top-0 z-40 px-4 md:px-8 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           <button
             type="button"
-            className="md:hidden p-2 rounded text-secondary-ink hover:text-charcoal hover:bg-paper focus:outline-none focus:ring-2 focus:ring-forest"
+            className="md:hidden p-2 rounded text-secondary-ink hover:text-charcoal hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-expanded={mobileMenuOpen}
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? (
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             ) : (
-              <Menu className="w-5 h-5" />
+              <Menu className="w-5 h-5" aria-hidden="true" />
             )}
           </button>
+
           <Link
             href="/"
-            className="flex items-baseline gap-2 font-semibold text-lg text-charcoal hover:text-forest transition-colors"
+            className="flex items-center gap-2 text-charcoal hover:text-forest transition-colors"
           >
-            <span className="tracking-tight text-xl font-bold">EduPulse 12</span>
+            <span className="tracking-tight text-lg sm:text-xl font-bold">EduPulse 12</span>
             <span className="hidden sm:inline-block text-xs font-normal text-secondary-ink border-l border-whisper-rule pl-2">
-              Educational Intelligence & Sustainable Allocation
+              Education Intelligence & Sustainable Allocation
             </span>
           </Link>
+
+          {currentNavItem && (
+            <div className="hidden lg:flex items-center gap-1.5 text-xs text-secondary-ink pl-2 border-l border-whisper-rule">
+              <span>Platform</span>
+              <ChevronRight className="w-3.5 h-3.5 text-strong-rule" aria-hidden="true" />
+              <span className="font-medium text-charcoal">{currentNavItem.title}</span>
+            </div>
+          )}
         </div>
 
-        <div className="flex items-center gap-4 text-xs font-mono text-secondary-ink">
-          <span className="hidden md:inline-block bg-paper px-2 py-1 rounded border border-whisper-rule">
-            SDG 12 + SDG 4
+        <div className="flex items-center gap-3 text-xs font-mono text-secondary-ink">
+          <span className="hidden sm:inline-flex items-center gap-1.5 bg-paper px-2.5 py-1 rounded border border-whisper-rule">
+            <span className="w-1.5 h-1.5 rounded-full bg-forest" aria-hidden="true" />
+            SDG 12 &bull; SDG 4
           </span>
           <span className="bg-paper px-2 py-1 rounded border border-whisper-rule">
             v1.0.0
@@ -127,55 +145,77 @@ export function AppShell({ children }: AppShellProps) {
       {/* Main Container */}
       <div className="flex-1 flex w-full max-w-content mx-auto">
         {/* 232px Desktop Sidebar */}
-        <aside className="hidden md:block w-[232px] shrink-0 border-r border-whisper-rule bg-surface/50 p-4">
-          <nav className="space-y-1" aria-label="Main navigation">
-            {NAV_ITEMS.map((item) => {
-              const isActive =
-                item.href === '/'
-                  ? pathname === '/'
-                  : pathname === item.href || pathname?.startsWith(`${item.href}/`);
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    'flex items-center gap-2.5 px-3 py-2 text-sm rounded transition-colors',
-                    isActive
-                      ? 'bg-forest-selected text-forest font-semibold border-l-2 border-forest pl-2.5'
-                      : 'text-secondary-ink hover:text-charcoal hover:bg-paper'
-                  )}
-                  aria-current={isActive ? 'page' : undefined}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span>{item.title}</span>
-                </Link>
-              );
-            })}
-          </nav>
+        <aside className="hidden md:flex flex-col justify-between w-[232px] shrink-0 border-r border-whisper-rule bg-surface/40 p-4">
+          <div className="space-y-6">
+            <div>
+              <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-secondary-ink">
+                Decision Journey
+              </p>
+              <nav className="space-y-1" aria-label="Main navigation">
+                {NAV_ITEMS.map((item) => {
+                  const isActive =
+                    item.href === '/'
+                      ? pathname === '/'
+                      : pathname === item.href || pathname?.startsWith(`${item.href}/`);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        'flex items-center justify-between px-3 py-2 text-sm rounded transition-colors group',
+                        isActive
+                          ? 'bg-forest-selected text-forest font-semibold border-l-2 border-forest pl-2.5'
+                          : 'text-secondary-ink hover:text-charcoal hover:bg-paper'
+                      )}
+                      aria-current={isActive ? 'page' : undefined}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Icon className={cn('w-4 h-4 shrink-0', isActive ? 'text-forest' : 'text-secondary-ink group-hover:text-charcoal')} />
+                        <span className="truncate">{item.title}</span>
+                      </div>
+                      {item.badge ? (
+                        <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-forest text-white">
+                          {item.badge}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-mono text-secondary-ink/70">
+                          {item.step}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
 
-          <div className="mt-8 pt-4 border-t border-whisper-rule px-3 text-xs text-secondary-ink space-y-2">
-            <p className="font-semibold text-charcoal">Design & Scope</p>
-            <p className="leading-relaxed">
-              Analytical decision-support platform for NGOs and planning authorities. Offline data architecture.
-            </p>
+            <div className="px-3 pt-3 border-t border-whisper-rule space-y-1.5 text-xs text-secondary-ink">
+              <p className="font-semibold text-charcoal">Design Integrity</p>
+              <p className="text-[11px] leading-relaxed text-secondary-ink">
+                Designed for NGOs and education planning authorities under SDG 12 principles. Offline analytical integration.
+              </p>
+            </div>
+          </div>
+
+          <div className="px-3 pt-4 border-t border-whisper-rule text-[11px] text-secondary-ink font-mono">
+            Deterministic Export v1
           </div>
         </aside>
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
           <div
-            className="md:hidden fixed inset-0 top-[64px] z-50 bg-charcoal/20 backdrop-blur-sm"
+            className="md:hidden fixed inset-0 top-[64px] z-50 bg-charcoal/30 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           >
             <nav
-              className="w-64 max-w-[80vw] h-full bg-surface border-r border-whisper-rule p-4 space-y-1 shadow-lg"
+              className="w-64 max-w-[80vw] h-full bg-surface border-r border-whisper-rule p-4 space-y-2 shadow-xl overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
               aria-label="Mobile navigation"
             >
-              <div className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-secondary-ink">
-                Navigation
-              </div>
+              <p className="px-3 text-xs font-semibold uppercase tracking-wider text-secondary-ink">
+                Decision Journey
+              </p>
               {NAV_ITEMS.map((item) => {
                 const isActive =
                   item.href === '/'
@@ -187,7 +227,7 @@ export function AppShell({ children }: AppShellProps) {
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      'flex items-center gap-2.5 px-3 py-2.5 text-sm rounded transition-colors',
+                      'flex items-center justify-between px-3 py-2.5 text-sm rounded transition-colors',
                       isActive
                         ? 'bg-forest-selected text-forest font-semibold border-l-2 border-forest pl-2.5'
                         : 'text-secondary-ink hover:text-charcoal hover:bg-paper'
@@ -195,8 +235,13 @@ export function AppShell({ children }: AppShellProps) {
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{item.title}</span>
+                    <div className="flex items-center gap-2.5">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span>{item.title}</span>
+                    </div>
+                    <span className="text-[10px] font-mono text-secondary-ink">
+                      {item.step}
+                    </span>
                   </Link>
                 );
               })}
@@ -207,22 +252,22 @@ export function AppShell({ children }: AppShellProps) {
         {/* Content Area */}
         <main
           id="main-content"
-          className="flex-1 p-4 md:p-8 min-w-0"
+          className="flex-1 p-4 sm:p-6 md:p-8 min-w-0"
           tabIndex={-1}
         >
           {children}
         </main>
       </div>
 
-      {/* Accessible Footer */}
+      {/* Accessible Editorial Footer */}
       <footer className="border-t border-whisper-rule bg-surface py-6 px-4 md:px-8 text-xs text-secondary-ink">
         <div className="max-w-content mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <p>
-            EduPulse 12 &copy; 2026. Aligned with UN SDG 12 (Responsible Consumption) & SDG 4 (Quality Education).
+            EduPulse 12 &copy; 2026 &bull; Responsible Consumption & Production (SDG 12) &bull; Quality Education (SDG 4).
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 text-xs">
             <Link href="/methodology" className="hover:text-forest underline underline-offset-2">
-              Research Methodology & Limitations
+              Research Transparency & Limitations
             </Link>
           </div>
         </div>

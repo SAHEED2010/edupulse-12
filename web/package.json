@@ -10,7 +10,8 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "data:export": "python3 ../analytics/04_export_web_data.py"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

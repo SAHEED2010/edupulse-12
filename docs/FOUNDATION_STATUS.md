@@ -1,17 +1,22 @@
-# Foundation verification
+# Foundation Verification & Status
 
-- Imported 4 raw CSVs, 4 cleaned CSVs, master CSV, dictionary workbook, original 8-file analysis bundle, original and revised proposals. Three cleaned file names normalized without changing bytes.
-- `python analytics/audit_inputs.py`: passed 12 CSV row-count/structure checks; master 1,069 rows, 205 codes, 19 columns; unique entity-year keys. This does not validate source licences or statistical methods.
-- `python -m py_compile analytics/*.py`: passed for the original analysis scripts and audit script.
-- JSON Schema Draft 2020-12 schema check and parsing of both web JSON configurations: passed.
-- No full model retraining, cleaning-script reconstruction, data export, planner implementation, Stitch generation or application screen implementation yet.
-- Next.js application foundation (W01) fully established in `web/` with Next.js 15 App Router, React 19, TypeScript (strict), Tailwind CSS (DESIGN.md tokens), Vitest, ESLint, and pnpm lockfile committed (`pnpm-lock.yaml`).
-- Verification passed:
-  - `pnpm lint`: 0 errors, 0 warnings.
-  - `pnpm typecheck` (`tsc --noEmit`): 0 errors.
-  - `pnpm test` (`vitest run`): 14/14 unit tests passed across calculation engine and data contract validation.
-  - `pnpm build`: static & dynamic routes compiled successfully (`10/10` pages).
-  - Dev and production servers verified locally with HTTP 200 responses across all planned routes (`/`, `/dashboard`, `/explore`, `/explore/[code]`, `/priorities`, `/learning`, `/planner`, `/methodology`).
-- Pure TypeScript resource planner engine (`P01`) implemented in `web/src/lib/calculations/planner.ts` and verified against canonical acceptance test in `docs/RESOURCE_PLANNER.md` with boundary testing.
-- Public GitHub repository initialized; this foundation upload is separate from local Git history. Working data and proposal attachments remain excluded pending rights review.
-
+- **Analytical Baseline Restored**: PR #2 (`A02-restore-baseline`) merged into `main`, delivering reviewed Step 3 (`analytics/03_Analysis/country_priority_ranking.csv`) and Step 4 (`analytics/05_Models/improved_country_model_outputs.csv`, `model_cv_benchmark.csv`, `feature_importances.csv`) analytical artifacts and reproducible pipelines.
+- **Data Export Bridge Verified**: `analytics/04_export_web_data.py` verified with JSON Schema Draft 2020-12 validation against `contracts/education-export.schema.json` (v1.0.0). Export output: 205 entities, 7,497 sparse observations, 201 priorities (106 comparable, 95 provisional), 3 CV model benchmarks, and 188 predictions.
+- **Frontend Application Foundation (W01)**: Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS (`DESIGN.md` design tokens), Vitest, ESLint, and portable pnpm lockfile (`web/pnpm-lock.yaml`).
+- **Data Integration & Contract Testing**:
+  - Strict Zod validation schemas enforcing `.strict()` matching `additionalProperties: false`.
+  - Data loader (`web/src/lib/data/loader.ts`) returns explicit `unavailable` status when export is absent; never fabricates fake statistics. Missing values formatted as `—` ("Data not available") and never coerced to zero.
+  - Isolated test fixtures (`web/tests/fixtures/`) guarantee deterministic unit testing independent of whether runtime generated datasets are present.
+- **Resource Planner Calculation Engine (P01)**:
+  - Pure TypeScript calculation engine (`web/src/lib/calculations/planner.ts`) operates strictly in integer minor currency units (cents/kobo) to eliminate IEEE-754 floating-point drift.
+  - Mathematical allocation invariants asserted on every scenario result: integer non-negative counts, kit multiple constraints, budget non-exceedance, stock limits, and exact equal-reach baseline comparison.
+  - Safe integer boundaries validated (`Number.isSafeInteger`) to prevent arithmetic overflow on extreme values.
+- **Automated CI Verification**:
+  - GitHub Actions workflow (`.github/workflows/verify.yml`) configured for push and pull request verification across lint, typecheck, unit tests, and production build.
+- **Verification Results**:
+  - `pnpm install --frozen-lockfile`: Passed (portable, machine-specific store removed from `.npmrc`).
+  - `pnpm lint`: Passed (0 errors, 0 warnings).
+  - `pnpm typecheck` (`tsc --noEmit`): Passed (0 errors).
+  - `pnpm test` (`vitest run`): Passed (22/22 unit tests across planner precision/invariants and data loader fixtures).
+  - `pnpm build`: Passed (all 10 static/dynamic routes compiled).
+  - Local runtime verified across all 8 planned application routes.

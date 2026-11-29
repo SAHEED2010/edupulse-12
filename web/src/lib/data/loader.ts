@@ -11,24 +11,27 @@ import type {
 import { EducationExportPayloadSchema } from '@/lib/validation/schemas';
 
 /**
- * Loads and validates education-export.json from the generated data directory.
+ * Loads and validates education-export.json from the generated data directory (or an explicit path).
  * If unavailable, returns an explicit 'unavailable' result instead of fabricating synthetic data.
  */
-export function loadEducationData(): DataLoadResult {
-  const dataPath = path.join(
-    process.cwd(),
-    'src',
-    'data',
-    'generated',
-    'education-export.json'
-  );
+export function loadEducationData(overridePath?: string): DataLoadResult {
+  const dataPath =
+    overridePath ??
+    path.join(
+      process.cwd(),
+      'src',
+      'data',
+      'generated',
+      'education-export.json'
+    );
 
   if (!fs.existsSync(dataPath)) {
     return {
       status: 'unavailable',
       data: null,
-      error:
-        'Generated analytical data file (education-export.json) is not present. Run "python analytics/04_export_web_data.py" to export validated data.',
+      error: `Generated analytical data file (${path.basename(
+        dataPath
+      )}) is not present. Run "python analytics/04_export_web_data.py" to export validated data.`,
     };
   }
 
@@ -45,7 +48,7 @@ export function loadEducationData(): DataLoadResult {
       return {
         status: 'invalid',
         data: null,
-        error: `Data export schema validation failed: ${issueSummary}`,
+        error: `Data contract schema validation failed: ${issueSummary}`,
       };
     }
 
@@ -154,56 +157,4 @@ export function getProvisionalPriorities(data: EducationExportPayload): Priority
   return data.priorities.filter((p) => p.status === 'provisional');
 }
 
-/**
- * Accessible formatter for values.
- * Non-negotiable: Missing data is strictly represented as unavailable ('—'), never zero!
- */
-export function formatIndicatorValue(
-  value: number | null | undefined,
-  unit: string,
-  decimals = 1
-): { display: string; accessibleLabel: string } {
-  if (value === null || value === undefined) {
-    return {
-      display: '—',
-      accessibleLabel: 'Data not available',
-    };
-  }
-
-  if (unit === 'persons') {
-    const formatted = Math.round(value).toLocaleString();
-    return {
-      display: formatted,
-      accessibleLabel: `${formatted} persons`,
-    };
-  }
-
-  if (unit === 'percent') {
-    const formatted = value.toFixed(decimals);
-    return {
-      display: `${formatted}%`,
-      accessibleLabel: `${formatted} percent`,
-    };
-  }
-
-  if (unit === 'percentage_points') {
-    const formatted = (value > 0 ? `+${value.toFixed(decimals)}` : value.toFixed(decimals));
-    return {
-      display: `${formatted} pp`,
-      accessibleLabel: `${formatted} percentage points`,
-    };
-  }
-
-  if (unit === 'years') {
-    const formatted = value.toFixed(decimals);
-    return {
-      display: `${formatted} yrs`,
-      accessibleLabel: `${formatted} years`,
-    };
-  }
-
-  return {
-    display: value.toFixed(decimals),
-    accessibleLabel: `${value.toFixed(decimals)} ${unit}`,
-  };
-}
+export { formatIndicatorValue, type FormattedValue } from './formatters';

@@ -1,17 +1,86 @@
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   loadEducationData,
   formatIndicatorValue,
+  getEntityByCode,
+  getLatestObservation,
+  getHistoricalObservations,
+  getComparablePriorities,
+  getCountryEntities,
 } from '@/lib/data/loader';
 import { EducationExportPayloadSchema } from '@/lib/validation/schemas';
 
-describe('Data Integration Foundation & Loader', () => {
-  it('returns unavailable status when education-export.json is not present', () => {
-    const result = loadEducationData();
-    // Since we do not commit generated data, loadEducationData should return unavailable
+const FIXTURES_DIR = path.join(__dirname, 'fixtures');
+const VALID_FIXTURE = path.join(FIXTURES_DIR, 'valid-export.json');
+const INVALID_FIXTURE = path.join(FIXTURES_DIR, 'invalid-export.json');
+const NON_EXISTENT_FIXTURE = path.join(FIXTURES_DIR, 'does-not-exist.json');
+
+describe('Data Integration Foundation & Loader (Isolated Fixtures)', () => {
+  it('deterministically returns unavailable status when data file is not present', () => {
+    const result = loadEducationData(NON_EXISTENT_FIXTURE);
     expect(result.status).toBe('unavailable');
     expect(result.data).toBeNull();
-    expect(result.error).toContain('education-export.json');
+    expect(result.error).toContain('does-not-exist.json');
+  });
+
+  it('deterministically validates and loads a schema-compliant valid fixture', () => {
+    const result = loadEducationData(VALID_FIXTURE);
+    expect(result.status).toBe('ready');
+    expect(result.data).not.toBeNull();
+    expect(result.error).toBeNull();
+
+    if (result.status === 'ready') {
+      expect(result.data.schemaVersion).toBe('1.0.0');
+      expect(result.data.entities).toHaveLength(2);
+      expect(result.data.observations).toHaveLength(2);
+      expect(result.data.priorities).toHaveLength(1);
+
+      // Verify query helpers on loaded fixture
+      const nga = getEntityByCode(result.data, 'NGA');
+      expect(nga).toBeDefined();
+      expect(nga?.name).toBe('Nigeria');
+
+      const countries = getCountryEntities(result.data);
+      expect(countries).toHaveLength(1);
+      expect(countries[0].code).toBe('NGA');
+
+      const latestLays = getLatestObservation(result.data, 'NGA', 'learning_adjusted_years');
+      expect(latestLays).toBeDefined();
+      expect(latestLays?.value).toBe(5.038);
+      expect(latestLays?.year).toBe(2020);
+
+      const history = getHistoricalObservations(result.data, 'NGA', 'learning_adjusted_years');
+      expect(history).toHaveLength(1);
+
+      const comparable = getComparablePriorities(result.data);
+      expect(comparable).toHaveLength(1);
+      expect(comparable[0].status).toBe('comparable');
+    }
+  });
+
+  it('deterministically catches schema violations and returns invalid status', () => {
+    const result = loadEducationData(INVALID_FIXTURE);
+    expect(result.status).toBe('invalid');
+    expect(result.data).toBeNull();
+    expect(result.error).toContain('Data contract schema validation failed');
+  });
+
+  it('strictly rejects payloads with additional unexpected properties (.strict() matching additionalProperties: false)', () => {
+    const payloadWithExtra = {
+      schemaVersion: '1.0.0',
+      methodologyVersion: 'test-v1',
+      sources: [],
+      entities: [],
+      observations: [],
+      priorities: [],
+      modelMetrics: [],
+      predictions: [],
+      unauthorizedField: 'should be rejected',
+    };
+
+    const parseResult = EducationExportPayloadSchema.safeParse(payloadWithExtra);
+    expect(parseResult.success).toBe(false);
   });
 
   it('formats missing data strictly as unavailable dash and never as zero', () => {
@@ -46,96 +115,5 @@ describe('Data Integration Foundation & Loader', () => {
     const years = formatIndicatorValue(7.813, 'years', 2);
     expect(years.display).toBe('7.81 yrs');
     expect(years.accessibleLabel).toBe('7.81 years');
-  });
-
-  it('validates a schema-compliant mock payload using Zod', () => {
-    const validMock = {
-      schemaVersion: '1.0.0',
-      methodologyVersion: 'test-v1',
-      sources: [
-        {
-          id: 'basic',
-          title: 'Basic Education Dataset',
-          url: 'analytics/02_Cleaned_Data/basic.csv',
-          licenceStatus: 'verified',
-        },
-      ],
-      entities: [
-        {
-          code: 'NGA',
-          name: 'Nigeria',
-          entityType: 'country_or_territory',
-        },
-        {
-          code: 'OWID_WRL',
-          name: 'World',
-          entityType: 'aggregate',
-        },
-      ],
-      observations: [
-        {
-          entityCode: 'NGA',
-          indicator: 'learning_adjusted_years',
-          year: 2020,
-          value: 5.038,
-          unit: 'years',
-          sourceId: 'basic',
-          kind: 'observed',
-        },
-      ],
-      priorities: [
-        {
-          entityCode: 'NGA',
-          score: 65.5,
-          tier: 'high',
-          available: 3,
-          required: 3,
-          status: 'comparable',
-          components: {
-            learning_deficit_norm: 0.75,
-            no_formal_edu_norm: 0.23,
-            oos_burden_norm: 0.6,
-          },
-        },
-      ],
-      modelMetrics: [
-        {
-          model: 'RandomForest',
-          r2: 0.744,
-          maeYears: 1.005,
-          rmseYears: 1.264,
-          evaluation: 'reported_cv',
-        },
-      ],
-      predictions: [
-        {
-          entityCode: 'NGA',
-          observedYears: 5.038,
-          observedYear: 2020,
-          estimatedYears: 5.12,
-          evaluation: 'in_sample',
-          residualYears: null,
-        },
-      ],
-    };
-
-    const parseResult = EducationExportPayloadSchema.safeParse(validMock);
-    expect(parseResult.success).toBe(true);
-  });
-
-  it('rejects an invalid payload with mismatched schema version or negative score', () => {
-    const invalidMock = {
-      schemaVersion: '2.0.0', // Schema version must be 1.0.0
-      methodologyVersion: 'test-v1',
-      sources: [],
-      entities: [],
-      observations: [],
-      priorities: [],
-      modelMetrics: [],
-      predictions: [],
-    };
-
-    const parseResult = EducationExportPayloadSchema.safeParse(invalidMock);
-    expect(parseResult.success).toBe(false);
   });
 });
