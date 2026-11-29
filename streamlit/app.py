@@ -6,6 +6,25 @@ import streamlit as st
 from dashboard_data import ROOT, load, tables
 from impact import assess
 
+INDICATORS = {
+    "learning_adjusted_years": "Learning-adjusted years of schooling",
+    "no_formal_edu_pct": "Population with no formal education",
+    "some_formal_edu_pct": "Population with some formal education",
+    "oos_total_count": "Out-of-school children (total)",
+    "oos_male_count": "Out-of-school boys",
+    "oos_female_count": "Out-of-school girls",
+    "oos_female_share_pct": "Girls as a share of out-of-school children",
+    "primary_ner_female": "Primary net enrolment (female)",
+    "primary_ner_male": "Primary net enrolment (male)",
+    "primary_gender_gap_pp": "Primary enrolment gender gap",
+    "secondary_ner_female": "Secondary net enrolment (female)",
+    "secondary_ner_male": "Secondary net enrolment (male)",
+    "secondary_gender_gap_pp": "Secondary enrolment gender gap",
+    "tertiary_ger_female": "Tertiary gross enrolment (female)",
+    "tertiary_ger_male": "Tertiary gross enrolment (male)",
+    "tertiary_gender_gap_pp": "Tertiary enrolment gender gap"
+}
+
 st.set_page_config(page_title='EduPulse 12 | Research',page_icon='📊',layout='wide')
 st.title('EduPulse 12')
 st.caption('Education evidence for responsible resource planning')
@@ -32,22 +51,25 @@ if page=='Overview':
     b.metric('Country observations',len(obs));c.metric('Comparable priorities',int((priority.status=='comparable').sum()));d.metric('Out-of-fold estimates',int((pred.evaluation=='out_of_fold').sum()))
     st.subheader('How much evidence is available?')
     coverage=obs.groupby('indicator').entityCode.nunique().rename('countries').reset_index()
-    coverage['indicator']=coverage.indicator.str.replace('_',' ',regex=False).str.capitalize()
+    coverage['indicator']=coverage.indicator.map(INDICATORS)
     st.altair_chart(alt.Chart(coverage).mark_bar().encode(x=alt.X('countries:Q',title='Countries and territories'),y=alt.Y('indicator:N',sort='-x',title=None),tooltip=['indicator','countries']))
     st.caption('Counts represent available observations, not the severity of education needs.')
     st.write('Education gaps provide context for resource planning; they do not directly measure material waste.')
 elif page=='Exploratory analysis':
     st.header('Explore education indicators')
     st.write('Choose an indicator and countries to compare available historical observations. Missing years are not zero.')
-    indicator=st.selectbox('Indicator',sorted(obs.indicator.unique()))
+    indicator=st.selectbox('Indicator',sorted(obs.indicator.unique()),format_func=lambda x: INDICATORS[x])
     subset=obs[obs.indicator==indicator]; countries=st.multiselect('Countries',sorted(subset.country.unique()),default=sorted(subset.country.unique())[:3])
-    subset=subset[subset.country.isin(countries)]
+    years=sorted(int(y) for y in subset.year.dropna().unique())
+    selected_years=st.multiselect('Observation years',years,default=years,key='years_'+indicator)
+    subset=subset[subset.country.isin(countries)&subset.year.isin(selected_years)].copy()
+    subset['Source']=subset.sourceId.map({s['id']:s['title'] for s in data['sources']})
     if not subset.empty: st.caption('Units: '+', '.join(sorted(subset.unit.unique())))
     if subset.empty: st.info('Select countries with observations.')
     else:
-        st.altair_chart(alt.Chart(subset).mark_point(filled=True,size=70).encode(x=alt.X('year:O',title='Observation year'),y=alt.Y('value:Q',title=', '.join(sorted(subset.unit.unique()))),color=alt.Color('country:N',title='Country'),tooltip=['country','year','value','unit']))
+        st.altair_chart(alt.Chart(subset).mark_point(filled=True,size=70).encode(x=alt.X('year:O',title='Observation year'),y=alt.Y('value:Q',title=', '.join(sorted(subset.unit.unique()))),color=alt.Color('country:N',title='Country'),tooltip=['country','year','value','unit','Source']))
         st.caption('Each point is a recorded observation; gaps are not interpolated.')
-        st.dataframe(subset[['country','year','value','unit']],hide_index=True)
+        st.dataframe(subset[['country','year','value','unit','Source']],hide_index=True)
 elif page=='Country priorities':
     st.header('Where education needs overlap')
     st.write('Comparable countries have all three required indicators. Provisional countries have incomplete evidence; unavailable countries have none of the required indicators.')
@@ -63,11 +85,14 @@ elif page=='Country priorities':
 elif page=='Model evaluation':
     st.header('How well does the model estimate learning?')
     st.write('Learning-adjusted years of schooling combines schooling duration and learning outcomes. Held-out estimates are tested on countries excluded from the corresponding training fold.')
-    st.dataframe(pd.DataFrame(data['modelMetrics']),hide_index=True)
+    st.caption('MAE: average absolute estimation error. RMSE: error measure that gives larger errors more weight. R²: performance relative to a mean-based baseline, not percentage accuracy.')
+    st.dataframe(pd.DataFrame(data['modelMetrics']).rename(columns={'model':'Model','r2':'R²','maeYears':'MAE (years)','rmseYears':'RMSE (years)','evaluation':'Evaluation method'}),hide_index=True)
     oof=pred[pred.evaluation=='out_of_fold'];st.subheader('Held-out observed vs estimated LAYS')
+    st.caption(f'{len(oof)} countries with held-out estimates.')
+    lower=min(0,float(oof.observedYears.min()),float(oof.estimatedYears.min()))
     limit=max(float(oof.observedYears.max()),float(oof.estimatedYears.max()),1)
-    diagonal=pd.DataFrame({'observedYears':[0,limit],'estimatedYears':[0,limit]})
-    axes={'x':alt.X('observedYears:Q',title='Observed learning-adjusted years',scale=alt.Scale(domain=[0,limit])),'y':alt.Y('estimatedYears:Q',title='Estimated learning-adjusted years',scale=alt.Scale(domain=[0,limit]))}
+    diagonal=pd.DataFrame({'observedYears':[lower,limit],'estimatedYears':[lower,limit]})
+    axes={'x':alt.X('observedYears:Q',title='Observed learning-adjusted years',scale=alt.Scale(domain=[lower,limit])),'y':alt.Y('estimatedYears:Q',title='Estimated learning-adjusted years',scale=alt.Scale(domain=[lower,limit]))}
     points=alt.Chart(oof).mark_circle(size=60,opacity=.7).encode(**axes,tooltip=['country','observedYears','estimatedYears','residualYears'])
     line=alt.Chart(diagonal).mark_line(color='#666666',strokeDash=[5,4]).encode(**axes)
     st.altair_chart((line+points).properties(height=340))
@@ -120,6 +145,10 @@ elif page=='SDG 12 impact':
     st.write('Use the Next.js resource planner to compare new-only and mixed reusable-book scenarios under a stated budget. Report learners supplied, purchases avoided and equal-reach cost savings as hypothetical outcomes.')
     st.warning('No measured waste mass, emissions, procurement or inventory data is present in these datasets. Do not report actual environmental savings.')
 else:
+    st.header('How the evidence was produced')
     st.write('Methodology version:',data['methodologyVersion']);st.dataframe(pd.DataFrame(data['sources']),hide_index=True)
     st.write('Observed data retain their original years. Complete-cohort priority scores are relative, not probabilities. Ridge estimates use five-fold out-of-fold evaluation; unlabelled inference is not evaluated.')
+    with st.expander('Research methods and limitations'):
+        st.markdown('The priority score combines three equally weighted indicators normalized within the complete cohort. Missing indicators prevent comparable ranking. The fixed Ridge model uses median imputation and scaling within five training folds. Historical feature years may differ. The textbook planner maximizes complete learner kits, then minimizes cost, then favors reuse when costs tie.')
+        st.markdown('[Research methodology](https://github.com/SAHEED2010/edupulse-12/blob/main/docs/A03_RESEARCH_V2.md) · [Model card](https://github.com/SAHEED2010/edupulse-12/blob/main/docs/MODEL_CARD.md) · [Resource planner](https://github.com/SAHEED2010/edupulse-12/blob/main/docs/RESOURCE_PLANNER.md)')
     st.warning('Source redistribution rights remain pending. Do not publish data or deploy publicly until authorized.')
