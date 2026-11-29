@@ -1,0 +1,4 @@
+Model,CV_R2,CV_MAE_yrs,CV_RMSE_yrs
+Random Forest (Tuned),0.744,1.005,1.264
+Ridge Regression,0.744,1.015,1.266
+Gradient Boosting,0.734,1.051,1.29
