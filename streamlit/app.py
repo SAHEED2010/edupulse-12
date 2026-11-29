@@ -65,7 +65,7 @@ elif page=='Exploratory analysis':
     subset=subset[subset.country.isin(countries)&subset.year.isin(selected_years)].copy()
     subset['Source']=subset.sourceId.map({s['id']:s['title'] for s in data['sources']})
     if not subset.empty: st.caption('Units: '+', '.join(sorted(subset.unit.unique())))
-    if subset.empty: st.info('Select countries with observations.')
+    if subset.empty: st.info('No observations match your selection. Choose at least one country and observation year, or try another indicator.')
     else:
         st.altair_chart(alt.Chart(subset).mark_point(filled=True,size=70).encode(x=alt.X('year:O',title='Observation year'),y=alt.Y('value:Q',title=', '.join(sorted(subset.unit.unique()))),color=alt.Color('country:N',title='Country'),tooltip=['country','year','value','unit','Source']))
         st.caption('Each point is a recorded observation; gaps are not interpolated.')
@@ -77,7 +77,7 @@ elif page=='Country priorities':
     st.caption('Equal-weight normalized learning deficit, no-formal education share and log out-of-school count. Absolute counts favor larger populations. Incomplete records are not ranked.')
     q=st.text_input('Search country or code'); subset=priority[priority.status==cohort].copy()
     subset=subset[subset.country.str.contains(q,case=False,regex=False)|subset.entityCode.str.contains(q,case=False,regex=False)]
-    if cohort=='comparable':
+    if cohort=='comparable' and not subset.empty:
         subset=subset.sort_values('rank')
         st.altair_chart(alt.Chart(subset.head(15)).mark_bar().encode(x=alt.X('score:Q',scale=alt.Scale(domain=[0,100]),title='Relative priority score (0–100)'),y=alt.Y('country:N',sort='-x',title=None),tooltip=['country','rank','score']))
     if subset.empty: st.info('No matching countries in this evidence group.')
@@ -132,6 +132,21 @@ elif page=='SDG 12 impact':
     st.subheader('Compare the three strategies')
     plot=comparison.reset_index().rename(columns={'index':'Strategy'})
     st.altair_chart(alt.Chart(plot).mark_bar().encode(x=alt.X('Learners:Q',scale=alt.Scale(domain=[0,max(1,learners)]),title='Learners supplied'),y=alt.Y('Strategy:N',sort=['New only','Reuse only','Optimized mix'],title=None),tooltip=['Strategy','Learners','Unmet learners','New books','Reused books']))
+    mixed=result['mixed']
+    extra=mixed['learners']-result['new_only']['learners']
+    if learners==0:
+        st.info('No learners need books in this scenario.')
+    else:
+        st.write(f"The optimized plan supplies {mixed['learners']:,} of {learners:,} learners, using {mixed['new']:,} new and {mixed['reused']:,} reusable books. It reaches {extra:,} additional learners compared with buying new only.")
+        st.caption('The optimizer first maximizes complete textbook kits, then minimizes cost, and favors reuse when costs tie.')
+        if mixed['unmet']:
+            st.info(f"{mixed['unmet']:,} learners still need complete kits under these assumptions.")
+    st.subheader('Textbooks purchased and reused')
+    allocation=plot.melt(id_vars=['Strategy'],value_vars=['New books','Reused books'],var_name='Book type',value_name='Books')
+    st.altair_chart(alt.Chart(allocation).mark_bar().encode(x=alt.X('Books:Q',title='Textbooks supplied'),y=alt.Y('Strategy:N',sort=['New only','Reuse only','Optimized mix'],title=None),color=alt.Color('Book type:N',scale=alt.Scale(domain=['New books','Reused books'],range=['#64748B','#176B53'])),tooltip=['Strategy','Book type','Books']))
+    st.subheader('Cost and coverage')
+    st.altair_chart(alt.Chart(plot).mark_bar().encode(x=alt.X('Cost (NGN):Q',title='Total cost (NGN)'),y=alt.Y('Strategy:N',sort=['New only','Reuse only','Optimized mix'],title=None),tooltip=['Strategy','Cost (NGN)','Learners']))
+    st.caption('Lower spending alone does not mean a better strategy: compare the number of learners supplied.')
     st.dataframe(comparison,hide_index=False)
     st.download_button('Download scenario comparison (CSV)',comparison.assign(**{'Target learners':learners,'Books per learner':books,'Budget (NGN)':budget,'New unit cost (NGN)':new_cost,'Reuse unit cost (NGN)':reuse_cost,'Suitable stock':stock,'Scenario type':'Hypothetical'}).to_csv().encode('utf-8'),file_name='edupulse-hypothetical-scenario.csv',mime='text/csv')
     st.caption('Savings compare the same number of supplied learners against buying all their books new, not against a different coverage level.')
@@ -142,7 +157,7 @@ elif page=='SDG 12 impact':
     st.line_chart(budget_curve,x='budget',y='learners',x_label='Budget (NGN)',y_label='Learners supplied')
     st.subheader('How available stock affects learner coverage')
     st.line_chart(sensitivity,x='stock',y='learners',x_label='Suitable reusable books',y_label='Learners supplied')
-    st.write('Use the Next.js resource planner to compare new-only and mixed reusable-book scenarios under a stated budget. Report learners supplied, purchases avoided and equal-reach cost savings as hypothetical outcomes.')
+    st.write('Suitable reused books represent avoided new purchases at the same learner coverage. This is a hypothetical resource-consumption proxy, not measured waste reduction.')
     st.warning('No measured waste mass, emissions, procurement or inventory data is present in these datasets. Do not report actual environmental savings.')
 else:
     st.header('How the evidence was produced')
