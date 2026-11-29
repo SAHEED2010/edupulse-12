@@ -198,7 +198,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                       ? (priority.components.learning_deficit_norm * 100).toFixed(1) + '%'
                       : '—'}
                   </div>
-                  <span className="text-[10px] text-secondary-ink">Normalized gap below benchmark</span>
+                  <span className="text-[10px] text-secondary-ink">Complete-cohort normalized deficit</span>
                 </div>
 
                 <div className="p-3 rounded bg-surface border border-whisper-rule">
@@ -258,7 +258,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
               value={latestLays?.value ? latestLays.value.toFixed(2) : '—'}
               unit="years"
               year={latestLays?.year ?? null}
-              scope="HCI Benchmark 14 yrs"
+              scope="World Bank HCI measure"
               sourceTitle="World Bank Human Capital Index"
               kind="observed"
             />
@@ -289,12 +289,12 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                   {prediction.evaluation === 'out_of_fold'
                     ? 'Out-of-Fold Evaluation'
                     : prediction.evaluation === 'in_sample'
-                    ? 'Cross-Validation Evaluation'
+                    ? 'In-Sample Baseline Fit'
                     : 'Unlabelled Inference'}
                 </Badge>
               </div>
               <CardDescription className="text-xs">
-                Modeled Learning-Adjusted Years of Schooling (LAYS) from trained gradient-boosted / random forest models.
+                Modeled Learning-Adjusted Years of Schooling (LAYS) from supervised regression models under empirical out-of-fold cross-validation.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

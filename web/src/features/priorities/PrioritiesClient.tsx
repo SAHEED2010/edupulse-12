@@ -232,7 +232,7 @@ export function PrioritiesClient({ priorities, entities }: PrioritiesClientProps
           <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-status-complete" aria-hidden="true" />
           <div>
             <strong className="font-semibold text-charcoal">Complete Comparable Cohort: </strong>
-            These {comparableList.length} sovereign entities possess verified observations across all three core dimensions: learning deficit below 14.0 yrs LAYS, no-formal education share, and log10 out-of-school population scale. Rank is fully comparable across this cohort.
+            These {comparableList.length} sovereign entities possess verified observations across all three core dimensions: learning deficit normalized across complete-cohort bounds, no-formal education share, and log10 out-of-school population scale. Rank is fully comparable across this cohort.
           </div>
         </div>
       ) : activeTab === 'provisional' ? (

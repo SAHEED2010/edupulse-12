@@ -1,13 +1,17 @@
 # Foundation Verification & Status
 
-- **Analytical Baseline Restored**: PR #2 (`A02-restore-baseline`) merged into `main`, delivering reviewed Step 3 (`analytics/03_Analysis/country_priority_ranking.csv`) and Step 4 (`analytics/05_Models/improved_country_model_outputs.csv`, `model_cv_benchmark.csv`, `feature_importances.csv`) analytical artifacts and reproducible pipelines.
-- **Data Export Bridge Verified**: `analytics/04_export_web_data.py` verified with JSON Schema Draft 2020-12 validation against `contracts/education-export.schema.json` (v1.0.0). Export output: 205 entities, 7,497 sparse observations, 201 priorities (106 comparable, 95 provisional), 3 CV model benchmarks, and 188 predictions.
+- **Analytical Baseline Restored**: PR #2 (`A02-restore-baseline`) and PR #4 (`A03-research-v2`) merged into `main`, delivering reviewed Step 3 and Step 4 analytical artifacts, versioned research candidate pipelines (`06_reproduce_and_evaluate.py`, `07_export_research_v2.py`, `08_compare_models.py`), and test suites.
+- **Data Export Bridge Verified**:
+  - Baseline export verified against `contracts/education-export.schema.json` (v1.0.0).
+  - Revised research export candidate (`A03 / v2`) successfully generated: 106 complete comparable entities with complete-cohort normalized learning deficits (no hardcoded 14-year threshold), 95 unranked provisional records with null scores/tiers, 3 unavailable records, 160 out-of-fold ridge evaluations, and 21 unlabelled inference records.
 - **Frontend Application Foundation (W01)**: Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS (`DESIGN.md` design tokens), Vitest, ESLint, and portable pnpm lockfile (`web/pnpm-lock.yaml`).
 - **Data Integration & Contract Testing**:
   - Strict Zod validation schemas enforcing `.strict()` matching `additionalProperties: false`.
   - Data loader (`web/src/lib/data/loader.ts`) returns explicit `unavailable` status when export is absent; never fabricates fake statistics. Missing values formatted as `—` ("Data not available") and never coerced to zero.
   - Observation queries across all explorer, overview, and profile views explicitly filter for `kind === 'observed'`.
-  - Seamlessly supports both baseline (v1) and candidate research exports (A03) featuring provisional records with null scores/tiers, unavailable entities, and out-of-fold ML evaluations.
+  - Machine learning predictions accurately distinguish between out-of-fold evaluations (`out_of_fold`), in-sample baseline fits (`in_sample`), and unlabelled inference (`unlabelled_inference`). In-sample predictions are strictly never labeled as cross-validation results.
+  - Model residuals are visualized with neutral typography (`text-charcoal font-mono`), upholding the research guardrail that residuals reflect unmeasured local conditions rather than school inefficiency or administrative waste.
+  - Integration verification test suite (`web/tests/research-v2-integration.test.ts`) verifies full semantic and mathematical invariants across priorities and predictions against the live revised export.
   - Isolated test fixtures (`web/tests/fixtures/`) guarantee deterministic unit testing independent of whether runtime generated datasets are present.
 - **Resource Planner Calculation Engine (P01)**:
   - Pure TypeScript calculation engine (`web/src/lib/calculations/planner.ts`) operates strictly in integer minor currency units (cents/kobo) to eliminate IEEE-754 floating-point drift.
@@ -25,6 +29,6 @@
   - `pnpm install --frozen-lockfile`: Passed (portable, machine-specific store removed from `.npmrc`).
   - `pnpm lint`: Passed (0 errors, 0 warnings).
   - `pnpm typecheck` (`tsc --noEmit`): Passed (0 errors).
-  - `pnpm test` (`vitest run`): Passed (26/26 unit tests across planner precision/invariants and data loader fixtures).
-  - `pnpm build`: Passed (all static/dynamic routes compiled).
+  - `pnpm test` (`vitest run`): Passed (27/27 unit and integration tests across planner precision/invariants, data loader fixtures, and revised research candidate integration).
+  - `pnpm build`: Passed (all 10 static/dynamic routes compiled).
   - Local runtime verified across all planned application routes.

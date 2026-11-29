@@ -23,6 +23,7 @@ eggs/
 venv/
 ENV/
 env/
+research-local/
 
 # Node / Web
 web/node_modules/

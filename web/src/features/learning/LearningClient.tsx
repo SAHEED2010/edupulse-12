@@ -164,18 +164,12 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
                   </TableCell>
                   <TableCell className="text-right font-mono text-xs tabular-nums">
                     {item.residualYears !== null ? (
-                      <span
-                        className={
-                          item.residualYears > 0
-                            ? 'text-status-complete font-medium'
-                            : 'text-status-critical font-medium'
-                        }
-                      >
+                      <span className="font-mono text-xs text-charcoal font-medium">
                         {item.residualYears > 0 ? '+' : ''}
                         {item.residualYears.toFixed(2)} yrs
                       </span>
                     ) : (
-                      <span className="text-secondary-ink" title="Unlabelled inference record">—</span>
+                      <span className="text-secondary-ink" title="Residual not calculated">—</span>
                     )}
                   </TableCell>
                   <TableCell>
@@ -185,7 +179,7 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
                       {item.evaluation === 'out_of_fold'
                         ? 'Out-of-Fold Evaluation'
                         : item.evaluation === 'in_sample'
-                        ? 'Cross-Validation Evaluation'
+                        ? 'In-Sample Baseline Fit'
                         : 'Unlabelled Inference'}
                     </Badge>
                   </TableCell>

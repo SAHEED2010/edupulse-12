@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "data:export": "python3 ../analytics/04_export_web_data.py"
+    "data:export": "python3 ../analytics/04_export_web_data.py",
+    "data:export:v2": "python3 ../analytics/06_reproduce_and_evaluate.py --root ../analytics/01_Raw_Data --output ../research-local && python3 ../analytics/07_export_research_v2.py --root .. --research ../research-local --output src/data/generated/education-export.json"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
