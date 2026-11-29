@@ -215,7 +215,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                   </span>
                   <div className="text-lg font-bold text-charcoal mt-1 font-mono">
                     {priority.components.learning_deficit_norm !== null
-                      ? (priority.components.learning_deficit_norm * 100).toFixed(1) + '%'
+                      ? (priority.components.learning_deficit_norm * 100).toFixed(1) + '/100'
                       : '—'}
                   </div>
                   <span className="text-[10px] text-secondary-ink">Complete-cohort normalized deficit</span>
@@ -227,10 +227,10 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                   </span>
                   <div className="text-lg font-bold text-charcoal mt-1 font-mono">
                     {priority.components.no_formal_edu_norm !== null
-                      ? (priority.components.no_formal_edu_norm * 100).toFixed(1) + '%'
+                      ? (priority.components.no_formal_edu_norm * 100).toFixed(1) + '/100'
                       : '—'}
                   </div>
-                  <span className="text-[10px] text-secondary-ink">Normalized share of population</span>
+                  <span className="text-[10px] text-secondary-ink">Normalized access index, not population percentage</span>
                 </div>
 
                 <div className="p-3 rounded bg-surface border border-whisper-rule">
@@ -239,10 +239,10 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                   </span>
                   <div className="text-lg font-bold text-charcoal mt-1 font-mono">
                     {priority.components.oos_burden_norm !== null
-                      ? (priority.components.oos_burden_norm * 100).toFixed(1) + '%'
+                      ? (priority.components.oos_burden_norm * 100).toFixed(1) + '/100'
                       : '—'}
                   </div>
-                  <span className="text-[10px] text-secondary-ink">Log10 population scale burden</span>
+                  <span className="text-[10px] text-secondary-ink">Normalized log count; population size matters</span>
                 </div>
               </div>
             </CardContent>
@@ -261,7 +261,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
               unit="children"
               year={latestOosTotal?.year ?? null}
               scope={latestOosFemaleShare?.value != null ? `${latestOosFemaleShare.value.toFixed(1)}% female (${latestOosFemaleShare.year ?? 'year unknown'})` : undefined}
-              sourceTitle="UNESCO via OWID"
+              sourceTitle={data.sources.find(s => s.id === latestOosTotal?.sourceId)?.title ?? "Source unavailable"}
               kind="observed"
             />
             <StatCard
@@ -270,7 +270,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
               unit="%"
               year={latestNoFormal?.year ?? null}
               scope={latestSomeFormal?.value != null ? `${latestSomeFormal.value.toFixed(1)}% some formal (${latestSomeFormal.year ?? 'year unknown'})` : undefined}
-              sourceTitle="Basic Education Share"
+              sourceTitle={data.sources.find(s => s.id === latestNoFormal?.sourceId)?.title ?? "Source unavailable"}
               kind="observed"
             />
             <StatCard
@@ -279,7 +279,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
               unit="years"
               year={latestLays?.year ?? null}
               scope="World Bank HCI measure"
-              sourceTitle="World Bank Human Capital Index"
+              sourceTitle={data.sources.find(s => s.id === latestLays?.sourceId)?.title ?? "Source unavailable"}
               kind="observed"
             />
             <StatCard
@@ -288,7 +288,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
               unit="pp"
               year={latestTertiaryGap?.year ?? null}
               scope="Female GER minus Male GER"
-              sourceTitle="Gender Education Gap"
+              sourceTitle={data.sources.find(s => s.id === latestTertiaryGap?.sourceId)?.title ?? "Source unavailable"}
               kind="observed"
             />
           </div>
@@ -342,7 +342,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                 <div className="p-3 rounded bg-paper border border-whisper-rule">
                   <div className="text-xs text-secondary-ink font-medium">Model Residual</div>
                   <div className="text-xl font-bold font-mono text-charcoal mt-1">
-                    {prediction.residualYears !== null
+                    {prediction.evaluation === 'out_of_fold' && prediction.residualYears !== null
                       ? `${prediction.residualYears > 0 ? '+' : ''}${prediction.residualYears.toFixed(2)} yrs`
                       : '—'}
                   </div>
@@ -356,7 +356,7 @@ export default async function CountryProfilePage({ params }: CountryProfilePageP
                 <Info className="w-4 h-4 text-forest shrink-0 mt-0.5" aria-hidden="true" />
                 <p>
                   <strong className="text-charcoal font-medium">Research Interpretation Guardrail: </strong>
-                  Residuals reflect unmeasured local conditions, reporting differences, or model noise. Under no circumstances should residuals be interpreted as evidence of school inefficiency or administrative waste.
+                  The model does not establish the causes of these differences. Under no circumstances should residuals be interpreted as evidence of school inefficiency or administrative waste.
                 </p>
               </div>
             </CardContent>

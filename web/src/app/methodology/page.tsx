@@ -15,7 +15,7 @@ export default function MethodologyPage() {
         <section className="rounded-lg border border-whisper-rule bg-surface p-5 space-y-3">
           <h2 className="text-lg font-semibold">Historical education evidence</h2>
           <p className="text-sm">The four supplied datasets cover education access, learning-adjusted schooling, out-of-school children and enrolment by gender during 2015–2020. Missing observations are not zero. Indicators may refer to different years.</p>
-          {data?.sources.map(source => <p key={source.id} className="text-sm text-secondary-ink">{source.title}</p>)}
+          {data?.sources.map(source => <p key={source.id} className="text-sm text-secondary-ink"><a className="underline" href={source.url}>{source.title}</a> · Licence: {source.licenceStatus}</p>)}
           <p className="text-sm">Source redistribution rights require confirmation before public deployment.</p>
         </section>
         <section className="rounded-lg border border-whisper-rule bg-surface p-5 space-y-3">

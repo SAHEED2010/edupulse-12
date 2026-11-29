@@ -39,7 +39,7 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent className="space-y-3 text-sm text-secondary-ink leading-relaxed">
               <p>
-                The educational intelligence dataset is offline. Run the verified offline analytical export pipeline (<code className="font-mono text-xs bg-paper px-1.5 py-0.5 rounded border border-whisper-rule">pnpm run data:export</code>) to populate verified historical observations and machine learning estimates.
+                The educational intelligence dataset is offline. Run the verified offline analytical export pipeline (<code className="font-mono text-xs bg-paper px-1.5 py-0.5 rounded border border-whisper-rule">pnpm run data:export:v2</code>) to populate verified historical observations and machine learning estimates.
               </p>
             </CardContent>
           </Card>
@@ -79,9 +79,9 @@ export default function DashboardPage() {
     laysEntries.length > 0
       ? laysEntries.reduce((sum, item) => sum + item.value, 0) / laysEntries.length
       : null;
-  const latestLaysYear = laysEntries.length > 0
-    ? Math.max(...laysEntries.map((e) => e.year ?? 0))
-    : null;
+  const formalEntries = countryEntities.map(entity => getLatestObservation(data, entity.code, 'no_formal_edu_pct', 'observed')).filter(obs => obs?.value != null);
+  const meanFormal = formalEntries.length ? formalEntries.reduce((sum, obs) => sum + (obs?.value ?? 0), 0) / formalEntries.length : null;
+  const sourceTitle = (id: string | undefined) => data.sources.find(source => source.id === id)?.title ?? 'Source unavailable';
 
   // Derive priority cohorts dynamically
   const comparablePriorities = data.priorities.filter((p) => p.status === 'comparable');
@@ -107,7 +107,7 @@ export default function DashboardPage() {
               <span className="text-xs font-mono uppercase tracking-wider text-secondary-ink">
                 Executive Overview
               </span>
-              <DataClassificationBadge kind="observed" year={worldOosTotal?.year ?? latestLaysYear} />
+              <DataClassificationBadge kind="observed" year={null} />
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-charcoal">
               Global education overview
@@ -137,7 +137,7 @@ export default function DashboardPage() {
                 unit="children"
                 year={worldOosTotal?.year ?? null}
                 scope="World aggregate"
-                sourceTitle="UNESCO Institute for Statistics via OWID"
+                sourceTitle={sourceTitle(worldOosTotal?.sourceId)}
                 kind="observed"
               />
               <StatCard
@@ -146,23 +146,32 @@ export default function DashboardPage() {
                 unit="%"
                 year={worldOosFemaleShare?.year ?? null}
                 scope="World aggregate gender breakdown"
-                sourceTitle="World Bank EdStats"
+                sourceTitle={sourceTitle(worldOosFemaleShare?.sourceId)}
                 kind="observed"
               />
               <StatCard
                 label="Average learning-adjusted schooling"
                 value={meanLays !== null ? meanLays.toFixed(2) : '—'}
                 unit="years"
-                year={latestLaysYear}
+                year={null}
                 scope={`Unweighted mean of latest available values (${laysEntries.length} reporting entities; years may differ)`}
-                sourceTitle="World Bank Human Capital Index"
+                sourceTitle={sourceTitle(laysObs[0]?.sourceId)}
+                kind="observed"
+              />
+              <StatCard
+                label="Average share without formal education"
+                value={meanFormal !== null ? meanFormal.toFixed(1) : '—'}
+                unit="%"
+                year={null}
+                scope={`Unweighted mean of latest available values (${formalEntries.length} reporting entities; years may differ)`}
+                sourceTitle={sourceTitle(formalEntries[0]?.sourceId)}
                 kind="observed"
               />
               <StatCard
                 label="Entities Analyzed"
                 value={String(data.entities.length)}
                 unit="entities"
-                year={latestLaysYear}
+                year={null}
                 scope={`${countryEntities.length} sovereign / territories + aggregates`}
                 sourceTitle="EduPulse Harmonized Dataset"
                 kind="observed"
