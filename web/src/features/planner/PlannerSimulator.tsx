@@ -58,23 +58,11 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
     setReusedUnitCost(750);
   };
 
-  if (!calculation) {
-    return (
-      <div className="p-8 rounded border border-whisper-rule bg-surface text-center text-sm text-secondary-ink">
-        Invalid parameters. Counts must be nonnegative whole numbers, books per learner and new cost must be positive, and currency values must be valid.
-        <div className="mt-3"><Button onClick={handleResetDefaults}>Reset example</Button></div>
-      </div>
-    );
-  }
-
-  const { newOnly, reuseOnly, mixed } = calculation.scenarios;
-  const equalReachBaselineCost = mixed.equalReachNewBaselineCost;
-  const equalReachSavings = mixed.costSavingsVsNewBaseline;
-  const purchasesAvoided = mixed.purchasesAvoided;
+  const mixed = calculation?.scenarios.mixed;
 
   const totalDemand = targetLearners * booksPerLearner;
-  const reuseSharePct = totalDemand > 0 ? ((mixed.reusedBooksSupplied / totalDemand) * 100).toFixed(0) : '0';
-  const newSharePct = totalDemand > 0 ? ((mixed.newBooksSupplied / totalDemand) * 100).toFixed(0) : '0';
+  const reuseSharePct = totalDemand > 0 ? (((mixed?.reusedBooksSupplied ?? 0) / totalDemand) * 100).toFixed(0) : '0';
+  const newSharePct = totalDemand > 0 ? (((mixed?.newBooksSupplied ?? 0) / totalDemand) * 100).toFixed(0) : '0';
 
   return (
     <div className="space-y-6">
@@ -84,7 +72,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
           <CheckCircle2 className="w-4 h-4 shrink-0 text-status-complete" />
           <span>
             <strong className="text-charcoal font-semibold">Hypothetical scenario: </strong>
-            All strategies stay within the entered budget and supply complete textbook kits.
+            Valid scenarios stay within the entered budget and supply complete textbook kits.
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -193,8 +181,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                   id="budget"
                   type="number"
                   min="0"
-                  max="100000000"
-                  step="50000"
+                  step="0.01"
                   value={budget}
                   onChange={(e) => setBudget(Number(e.target.value))}
                   className="w-full px-3 py-1.5 text-sm bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-1 focus:ring-forest text-charcoal font-mono tabular-nums"
@@ -220,8 +207,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                     id="reusableStock"
                     type="number"
                     min="0"
-                    max="100000"
-                    step="50"
+                    step="1"
                     value={reusableStock}
                     onChange={(e) => setReusableStock(Number(e.target.value))}
                     className="w-full px-3 py-1.5 text-sm bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-1 focus:ring-forest text-charcoal font-mono tabular-nums"
@@ -237,7 +223,8 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                     <input
                       id="newUnitCost"
                       type="number"
-                      min="1"
+                      min="0.01"
+                      step="0.01"
                       value={newUnitCost}
                       onChange={(e) => setNewUnitCost(Number(e.target.value))}
                       className="w-full px-3 py-1.5 text-xs bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-1 focus:ring-forest text-charcoal font-mono tabular-nums"
@@ -253,6 +240,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                       id="reusedUnitCost"
                       type="number"
                       min="0"
+                      step="0.01"
                       value={reusedUnitCost}
                       onChange={(e) => setReusedUnitCost(Number(e.target.value))}
                       className="w-full px-3 py-1.5 text-xs bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-1 focus:ring-forest text-charcoal font-mono tabular-nums"
@@ -265,6 +253,30 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
         </div>
 
         {/* Right Column: Comparative Analytical Results (7 cols) */}
+        {!calculation ? (
+          <div role="alert" className="lg:col-span-7 p-5 rounded border border-whisper-rule bg-surface text-sm">
+            Check your inputs. Counts must be nonnegative whole numbers, books per learner and new cost must be positive, and currency amounts must be within supported precision and size.
+          </div>
+        ) : (
+          <PlannerResults calculation={calculation} currency={currency} reuseSharePct={reuseSharePct} newSharePct={newSharePct} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PlannerResults({ calculation, currency, reuseSharePct, newSharePct }: {
+  calculation: ReturnType<typeof calculatePlannerScenarios>;
+  currency: string;
+  reuseSharePct: string;
+  newSharePct: string;
+}) {
+  const { newOnly, reuseOnly, mixed } = calculation.scenarios;
+  const targetLearners = calculation.inputs.targetLearners;
+  const equalReachBaselineCost = mixed.equalReachNewBaselineCost;
+  const equalReachSavings = mixed.costSavingsVsNewBaseline;
+  const purchasesAvoided = mixed.purchasesAvoided;
+  return (
         <div className="lg:col-span-7 space-y-6">
           {/* Circular Allocation Visual Breakdown */}
           <Card>
@@ -304,7 +316,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
               </div>
 
               {/* Economic & Environmental Impact Highlights */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 pt-1">
                 <div className="p-3 rounded bg-[#EAF3EE] border border-[#BBDAC7]">
                   <span className="text-[11px] font-semibold text-forest uppercase tracking-wider block">
                     Equal-reach savings
@@ -341,7 +353,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
           </Card>
 
           {/* Strategy Comparison Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
             {/* New-Only Strategy Card */}
             <div className="p-4 rounded border border-whisper-rule bg-surface space-y-2">
               <div className="flex items-center justify-between">
@@ -463,7 +475,5 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
             </p>
           </div>
         </div>
-      </div>
-    </div>
   );
 }
