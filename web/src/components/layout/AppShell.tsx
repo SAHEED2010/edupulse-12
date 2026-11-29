@@ -70,12 +70,14 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const menuButton = React.useRef<HTMLButtonElement>(null);
 
   // Close mobile menu on Escape key
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && mobileMenuOpen) {
         setMobileMenuOpen(false);
+        menuButton.current?.focus();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -99,9 +101,11 @@ export function AppShell({ children }: AppShellProps) {
         <div className="flex items-center gap-4">
           <button
             type="button"
+            ref={menuButton}
             className="md:hidden p-2 rounded text-secondary-ink hover:text-charcoal hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation"
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? (
@@ -116,8 +120,8 @@ export function AppShell({ children }: AppShellProps) {
             className="flex items-center gap-2 text-charcoal hover:text-forest transition-colors"
           >
             <span className="tracking-tight text-lg sm:text-xl font-bold">EduPulse 12</span>
-            <span className="hidden sm:inline-block text-xs font-normal text-secondary-ink border-l border-whisper-rule pl-2">
-              Education Intelligence & Sustainable Allocation
+            <span className="hidden xl:inline-block text-xs font-normal text-secondary-ink border-l border-whisper-rule pl-2">
+              Education and resource planning
             </span>
           </Link>
 
@@ -136,7 +140,7 @@ export function AppShell({ children }: AppShellProps) {
             SDG 12 &bull; SDG 4
           </span>
           <span className="bg-paper px-2 py-1 rounded border border-whisper-rule">
-            v1.0.0
+            SDG 12
           </span>
         </div>
       </header>
@@ -148,7 +152,7 @@ export function AppShell({ children }: AppShellProps) {
           <div className="space-y-6">
             <div>
               <p className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-secondary-ink">
-                Decision Journey
+                Explore EduPulse
               </p>
               <nav className="space-y-1" aria-label="Main navigation">
                 {NAV_ITEMS.map((item) => {
@@ -189,15 +193,15 @@ export function AppShell({ children }: AppShellProps) {
             </div>
 
             <div className="px-3 pt-3 border-t border-whisper-rule space-y-1.5 text-xs text-secondary-ink">
-              <p className="font-semibold text-charcoal">Design Integrity</p>
+              <p className="font-semibold text-charcoal">About the evidence</p>
               <p className="text-[11px] leading-relaxed text-secondary-ink">
-                Designed for NGOs and education planning authorities under SDG 12 principles. Offline analytical integration.
+                Historical education data helps inform planning. Textbook scenarios are hypothetical.
               </p>
             </div>
           </div>
 
           <div className="px-3 pt-4 border-t border-whisper-rule text-[11px] text-secondary-ink font-mono">
-            Deterministic Export v1
+            Historical evidence · 2015–2020
           </div>
         </aside>
 
@@ -210,10 +214,11 @@ export function AppShell({ children }: AppShellProps) {
             <nav
               className="w-64 max-w-[80vw] h-full bg-surface border-r border-whisper-rule p-4 space-y-2 shadow-xl overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
+              id="mobile-navigation"
               aria-label="Mobile navigation"
             >
               <p className="px-3 text-xs font-semibold uppercase tracking-wider text-secondary-ink">
-                Decision Journey
+                Explore EduPulse
               </p>
               {NAV_ITEMS.map((item) => {
                 const isActive =
