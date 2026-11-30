@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "methodologyVersion": "test-v1",
+  "methodologyVersion": "research-v2-candidate",
   "sources": [
     {
       "id": "basic",

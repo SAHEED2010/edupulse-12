@@ -9,16 +9,16 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        paper: '#FAFAFA',
-        surface: '#FFFFFF',
-        charcoal: '#18181B',
-        'secondary-ink': '#52525B',
-        'whisper-rule': '#E4E4E7',
-        'strong-rule': '#A1A1AA',
+        paper: 'var(--color-paper)',
+        surface: 'var(--color-surface)',
+        charcoal: 'var(--color-charcoal)',
+        'secondary-ink': 'var(--color-secondary-ink)',
+        'whisper-rule': 'var(--color-whisper-rule)',
+        'strong-rule': 'var(--color-strong-rule)',
         forest: {
-          DEFAULT: '#276749',
-          hover: '#20543C',
-          selected: '#EAF3EE',
+          DEFAULT: 'var(--color-forest)',
+          hover: 'var(--color-forest-hover)',
+          selected: 'var(--color-forest-selected)',
         },
         status: {
           critical: '#9F2929',

@@ -17,7 +17,7 @@ function PlannerContent() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-mono uppercase text-forest font-semibold">
-              Flagship Decision Engine &bull; SDG 12
+              Textbook planning &bull; SDG 12
             </span>
             <DataClassificationBadge kind="scenario" />
             {countryParam && (
@@ -30,7 +30,7 @@ function PlannerContent() {
             Sustainable Resource Planner
           </h1>
           <p className="text-sm text-secondary-ink mt-0.5 max-w-3xl">
-            Simulate textbook distribution strategies under budgetary constraints. Compare baseline new procurement against circular reuse refurbishment at exact equal learner reach.
+            Enter a learner target, budget and suitable book stock. Compare buying new, reusing books and combining both. Results are hypothetical.
           </p>
         </div>
       </div>

@@ -152,7 +152,7 @@ export function PrioritiesClient({ priorities, entities }: PrioritiesClientProps
         ref={tabListRef}
         role="tablist"
         aria-label="Priority evaluation cohorts"
-        className="flex border-b border-whisper-rule"
+        className="flex flex-wrap border-b border-whisper-rule"
       >
         <button
           id="tab-comparable"
@@ -165,13 +165,13 @@ export function PrioritiesClient({ priorities, entities }: PrioritiesClientProps
             setActiveTab('comparable');
             setTierFilter('all');
           }}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors flex items-center gap-2 ${
+          className={`px-2 sm:px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors flex items-center gap-2 ${
             activeTab === 'comparable'
               ? 'border-forest text-forest font-semibold'
               : 'border-transparent text-secondary-ink hover:text-charcoal'
           }`}
         >
-          <span>Comparable Cohort</span>
+          <span>Complete data</span>
           <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-paper border border-whisper-rule">
             {comparableList.length}
           </span>
@@ -188,13 +188,13 @@ export function PrioritiesClient({ priorities, entities }: PrioritiesClientProps
             setActiveTab('provisional');
             setTierFilter('all');
           }}
-          className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors flex items-center gap-2 ${
+          className={`px-2 sm:px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors flex items-center gap-2 ${
             activeTab === 'provisional'
               ? 'border-forest text-forest font-semibold'
               : 'border-transparent text-secondary-ink hover:text-charcoal'
           }`}
         >
-          <span>Provisional Records</span>
+          <span>Partial data</span>
           <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-paper border border-whisper-rule">
             {provisionalList.length}
           </span>
@@ -212,7 +212,7 @@ export function PrioritiesClient({ priorities, entities }: PrioritiesClientProps
               setActiveTab('unavailable');
               setTierFilter('all');
             }}
-            className={`px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors flex items-center gap-2 ${
+            className={`px-2 sm:px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors flex items-center gap-2 ${
               activeTab === 'unavailable'
                 ? 'border-forest text-forest font-semibold'
                 : 'border-transparent text-secondary-ink hover:text-charcoal'
@@ -231,15 +231,15 @@ export function PrioritiesClient({ priorities, entities }: PrioritiesClientProps
         <div className="p-3.5 rounded bg-[#EAF3EE] border border-[#BBDAC7] text-xs text-status-complete flex items-start gap-2.5">
           <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-status-complete" aria-hidden="true" />
           <div>
-            <strong className="font-semibold text-charcoal">Complete Comparable Cohort: </strong>
-            These {comparableList.length} sovereign entities possess verified observations across all three core dimensions: learning deficit normalized across complete-cohort bounds, no-formal education share, and log10 out-of-school population scale. Rank is fully comparable across this cohort.
+            <strong className="font-semibold text-charcoal">Complete evidence: </strong>
+            These {comparableList.length} countries and territories have all three indicators: learning shortfall, share without formal education and out-of-school child counts. Larger populations can influence the count component. Scores are relative to this group.
           </div>
         </div>
       ) : activeTab === 'provisional' ? (
         <div className="p-3.5 rounded bg-[#FEF3C7] border border-[#FCD34D] text-xs text-status-caution flex items-start gap-2.5">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-status-caution" aria-hidden="true" />
           <div>
-            <strong className="font-semibold text-charcoal">Methodological Cohort Guardrail: </strong>
+            <strong className="font-semibold text-charcoal">Incomplete evidence: </strong>
             These {provisionalList.length} entities lack one or more required indicators ({provisionalList.filter(p => p.available === 2).length} with 2/3 dimensions, {provisionalList.filter(p => p.available === 1).length} with 1/3 dimensions). In accordance with the documented methodology, provisional entities are never ranked directly against complete entities, as partial composite scores would produce misleading policy priorities.
           </div>
         </div>
@@ -253,6 +253,7 @@ export function PrioritiesClient({ priorities, entities }: PrioritiesClientProps
         </div>
       )}
 
+      <p className="text-xs text-secondary-ink">The three component indices use a 0–100 scale, not percentages of children. They are equally weighted in the overall score.</p>
       {/* Controls Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <div className="relative flex-1 max-w-md">
@@ -314,10 +315,10 @@ export function PrioritiesClient({ priorities, entities }: PrioritiesClientProps
                 <TableHead className="w-[200px]">Entity</TableHead>
                 <TableHead className="w-[70px]">ISO</TableHead>
                 <TableHead className="w-[150px]">Priority Status</TableHead>
-                <TableHead className="text-right w-[110px]">Composite Score</TableHead>
-                <TableHead className="text-right">Learning Deficit</TableHead>
-                <TableHead className="text-right">No Formal Edu</TableHead>
-                <TableHead className="text-right">OOS Burden</TableHead>
+                <TableHead className="text-right w-[110px]">Score (0–100)</TableHead>
+                <TableHead className="text-right">Learning index</TableHead>
+                <TableHead className="text-right">Access index</TableHead>
+                <TableHead className="text-right">Out-of-school index</TableHead>
                 <TableHead className="w-[80px] text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
@@ -373,17 +374,17 @@ export function PrioritiesClient({ priorities, entities }: PrioritiesClientProps
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums text-secondary-ink">
                       {item.components.learning_deficit_norm !== null
-                        ? `${(item.components.learning_deficit_norm * 100).toFixed(1)}%`
+                        ? `${(item.components.learning_deficit_norm * 100).toFixed(1)}`
                         : '—'}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums text-secondary-ink">
                       {item.components.no_formal_edu_norm !== null
-                        ? `${(item.components.no_formal_edu_norm * 100).toFixed(1)}%`
+                        ? `${(item.components.no_formal_edu_norm * 100).toFixed(1)}`
                         : '—'}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums text-secondary-ink">
                       {item.components.oos_burden_norm !== null
-                        ? `${(item.components.oos_burden_norm * 100).toFixed(1)}%`
+                        ? `${(item.components.oos_burden_norm * 100).toFixed(1)}`
                         : '—'}
                     </TableCell>
                     <TableCell className="text-right">

@@ -53,10 +53,6 @@ export default function LearningPage() {
     data.modelMetrics.find((m) => m.model.toLowerCase().includes('random forest') || m.model.toLowerCase().includes('tuned')) ??
     data.modelMetrics[0];
 
-  const primaryR2Text =
-    primaryMetric?.r2 !== null && primaryMetric?.r2 !== undefined
-      ? `${(primaryMetric.r2 * 100).toFixed(1)}%`
-      : 'the measured portion';
 
   return (
     <AppShell>
@@ -73,7 +69,7 @@ export default function LearningPage() {
             Learning Outcomes & LAYS Estimation
           </h1>
           <p className="text-sm text-secondary-ink mt-1 max-w-3xl">
-            Supervised modeling of Learning-Adjusted Years of Schooling across reporting entities, featuring empirical validation benchmarks and transparent residual guardrails.
+            Learning-adjusted years combine schooling duration with learning outcomes. Compare recorded values with model estimates; these are not future forecasts.
           </p>
         </div>
 
@@ -103,7 +99,7 @@ export default function LearningPage() {
                           {metric.model}
                         </CardTitle>
                         {isSelected && (
-                          <Badge variant="complete">Selected Baseline</Badge>
+                          <Badge variant="complete">Displayed model</Badge>
                         )}
                       </div>
                       <CardDescription className="text-xs capitalize">
@@ -112,7 +108,7 @@ export default function LearningPage() {
                     </CardHeader>
                     <CardContent className="space-y-2 text-xs">
                       <div className="flex items-center justify-between border-b border-whisper-rule pb-1.5">
-                        <span className="text-secondary-ink">Explained Variance (R&sup2;)</span>
+                        <span className="text-secondary-ink">R&sup2; (model fit)</span>
                         <span className="font-mono font-bold text-charcoal">
                           {metric.r2 !== null ? metric.r2.toFixed(3) : '—'}
                         </span>
@@ -143,18 +139,18 @@ export default function LearningPage() {
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-5 h-5 text-status-caution shrink-0" aria-hidden="true" />
               <CardTitle className="text-sm font-semibold text-charcoal">
-                Essential Research Interpretation Guardrails
+                How to interpret the model
               </CardTitle>
             </div>
           </CardHeader>
           <CardContent className="space-y-2 text-xs text-secondary-ink leading-relaxed">
             <p>
-              <strong className="text-charcoal font-medium">1. R&sup2; is Explained Variance, Not Accuracy: </strong>
-              The reported R&sup2; of {primaryMetric?.r2 !== null && primaryMetric?.r2 !== undefined ? primaryMetric.r2.toFixed(3) : '—'} indicates that approximately {primaryR2Text} of variance in Learning-Adjusted Years across countries is captured by baseline educational features under model evaluation. It must not be cited as &ldquo;prediction accuracy&rdquo;.
+              <strong className="text-charcoal font-medium">1. R&sup2; is not accuracy: </strong>
+              R&sup2; compares squared prediction errors with a mean-based reference. Higher is better; negative values are possible. MAE is the average absolute error in years, while RMSE gives larger errors more weight.
             </p>
             <p>
               <strong className="text-charcoal font-medium">2. Model Residuals Are Not Administrative Waste: </strong>
-              Residuals represent the mathematical difference between observed LAYS and model estimates (observed minus estimated). Discrepancies arise from unique pedagogical structures, local testing calibration, unmeasured contextual variables, or data latency. Residuals must <strong className="text-charcoal">never</strong> be framed as wasted funds or governance inefficiency.
+              Residuals represent the mathematical difference between observed LAYS and model estimates (observed minus estimated). The causes of these differences are not established by this model. Residuals must <strong className="text-charcoal">never</strong> be framed as wasted funds or governance inefficiency.
             </p>
           </CardContent>
         </Card>
@@ -166,7 +162,7 @@ export default function LearningPage() {
               Country-Level LAYS Estimates & Residuals
             </h2>
             <p className="text-xs text-secondary-ink">
-              Observed versus model-predicted Learning-Adjusted Years across {data.predictions.length} country evaluations.
+              Observed versus model-predicted Learning-Adjusted Years across {data.predictions.length} country records, including estimates without observed targets.
             </p>
           </div>
 

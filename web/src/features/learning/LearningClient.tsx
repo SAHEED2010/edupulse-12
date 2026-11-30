@@ -77,7 +77,7 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search country or code..."
+            placeholder="Search country..."
             aria-label="Search countries by name or ISO code"
             className="w-full pl-9 pr-8 py-2 text-sm bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-2 focus:ring-forest focus:border-forest text-charcoal placeholder:text-secondary-ink"
           />
@@ -101,7 +101,7 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
               )
             }
             aria-label="Filter predictions by evaluation category"
-            className="text-xs bg-surface border border-whisper-rule rounded px-2.5 py-2 text-charcoal focus:outline-none focus:ring-1 focus:ring-forest"
+            className="w-full sm:w-auto max-w-full text-xs bg-surface border border-whisper-rule rounded px-2.5 py-2 text-charcoal focus:outline-none focus:ring-1 focus:ring-forest"
           >
             <option value="all">All Predictions ({predictions.length})</option>
             <option value="out_of_fold">
@@ -117,6 +117,7 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
         </div>
       </div>
 
+      <p className="text-xs text-secondary-ink">Held-out estimates are tested on countries excluded from their training fold. Estimates without recorded targets cannot be checked against actual outcomes.</p>
       {/* Counter */}
       <div className="flex items-center justify-between text-xs text-secondary-ink px-0.5">
         <span>
@@ -138,9 +139,9 @@ export function LearningClient({ predictions, entities }: LearningClientProps) {
             <TableRow>
               <TableHead className="w-[200px]">Entity</TableHead>
               <TableHead className="w-[70px]">ISO</TableHead>
-              <TableHead className="text-right">Observed LAYS</TableHead>
-              <TableHead className="text-right">Estimated LAYS</TableHead>
-              <TableHead className="text-right">Model Residual</TableHead>
+              <TableHead className="text-right">Recorded years</TableHead>
+              <TableHead className="text-right">Estimated years</TableHead>
+              <TableHead className="text-right">Difference (years)</TableHead>
               <TableHead className="w-[200px]">Evaluation Category</TableHead>
               <TableHead className="w-[80px] text-right">Action</TableHead>
             </TableRow>

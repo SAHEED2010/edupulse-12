@@ -26,12 +26,12 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
   const calculation = React.useMemo(() => {
     try {
       return calculatePlannerScenarios({
-        targetLearners: Math.max(1, Math.min(1000000, targetLearners || 1)),
-        booksPerLearner: Math.max(1, Math.min(20, booksPerLearner || 1)),
-        budget: Math.max(0, budget || 0),
-        newUnitCost: Math.max(1, newUnitCost || 1),
-        reusableStock: Math.max(0, reusableStock || 0),
-        reusedUnitCost: Math.max(0, reusedUnitCost || 0),
+        targetLearners: targetLearners,
+        booksPerLearner: booksPerLearner,
+        budget: budget,
+        newUnitCost: newUnitCost,
+        reusableStock: reusableStock,
+        reusedUnitCost: reusedUnitCost,
         currency,
         currencyDecimals,
       });
@@ -58,22 +58,11 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
     setReusedUnitCost(750);
   };
 
-  if (!calculation) {
-    return (
-      <div className="p-8 rounded border border-whisper-rule bg-surface text-center text-sm text-secondary-ink">
-        Invalid parameters. Please review your input constraints.
-      </div>
-    );
-  }
-
-  const { newOnly, reuseOnly, mixed } = calculation.scenarios;
-  const equalReachBaselineCost = mixed.equalReachNewBaselineCost;
-  const equalReachSavings = mixed.costSavingsVsNewBaseline;
-  const purchasesAvoided = mixed.purchasesAvoided;
+  const mixed = calculation?.scenarios.mixed;
 
   const totalDemand = targetLearners * booksPerLearner;
-  const reuseSharePct = totalDemand > 0 ? ((mixed.reusedBooksSupplied / totalDemand) * 100).toFixed(0) : '0';
-  const newSharePct = totalDemand > 0 ? ((mixed.newBooksSupplied / totalDemand) * 100).toFixed(0) : '0';
+  const reuseSharePct = totalDemand > 0 ? (((mixed?.reusedBooksSupplied ?? 0) / totalDemand) * 100).toFixed(0) : '0';
+  const newSharePct = totalDemand > 0 ? (((mixed?.newBooksSupplied ?? 0) / totalDemand) * 100).toFixed(0) : '0';
 
   return (
     <div className="space-y-6">
@@ -82,8 +71,8 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
         <div className="flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0 text-status-complete" />
           <span>
-            <strong className="text-charcoal font-semibold">Mathematical Invariants Asserted: </strong>
-            Exact integer minor currency units ({calculation.currencyDecimals} decimals). Supply balance strictly satisfied & total cost &le; budget.
+            <strong className="text-charcoal font-semibold">Hypothetical scenario: </strong>
+            Valid scenarios stay within the entered budget and supply complete textbook kits.
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -107,14 +96,14 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-base font-semibold text-charcoal">
-                  Simulation Parameters
+                  Your planning inputs
                 </CardTitle>
                 <span className="text-[11px] font-mono text-secondary-ink uppercase">
                   {currency} Units
                 </span>
               </div>
               <CardDescription className="text-xs text-secondary-ink">
-                {initialCountryCode ? `Tailored planning scenario for ${initialCountryCode}. ` : ''}Adjust learner cohort scale, budget caps, inventory stock, and unit prices.
+                {initialCountryCode ? `Country context only: ${initialCountryCode}. ` : ''}Enter your own assumptions. National indicators do not set local demand or stock. Include inspection, preparation, transport and distribution costs.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -131,16 +120,16 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                 <input
                   id="targetLearners"
                   type="number"
-                  min="1"
-                  max="500000"
-                  step="50"
+                  min="0"
+                  step="1"
                   value={targetLearners}
                   onChange={(e) => setTargetLearners(Number(e.target.value))}
                   className="w-full px-3 py-1.5 text-sm bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-1 focus:ring-forest text-charcoal font-mono tabular-nums"
                 />
                 <input
                   type="range"
-                  min="100"
+                  aria-label="Adjust target learners"
+                  min="0"
                   max="10000"
                   step="50"
                   value={Math.min(10000, targetLearners)}
@@ -153,7 +142,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label htmlFor="booksPerLearner" className="text-xs font-semibold text-charcoal">
-                    Kit Size (Books / Learner)
+                    Books per learner
                   </label>
                   <span className="text-xs font-mono font-bold text-charcoal tabular-nums">
                     {booksPerLearner}
@@ -163,7 +152,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                   id="booksPerLearner"
                   type="number"
                   min="1"
-                  max="10"
+                  step="1"
                   value={booksPerLearner}
                   onChange={(e) => setBooksPerLearner(Number(e.target.value))}
                   className="w-full px-3 py-1.5 text-sm bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-1 focus:ring-forest text-charcoal font-mono tabular-nums"
@@ -192,8 +181,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                   id="budget"
                   type="number"
                   min="0"
-                  max="100000000"
-                  step="50000"
+                  step="0.01"
                   value={budget}
                   onChange={(e) => setBudget(Number(e.target.value))}
                   className="w-full px-3 py-1.5 text-sm bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-1 focus:ring-forest text-charcoal font-mono tabular-nums"
@@ -219,8 +207,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                     id="reusableStock"
                     type="number"
                     min="0"
-                    max="100000"
-                    step="50"
+                    step="1"
                     value={reusableStock}
                     onChange={(e) => setReusableStock(Number(e.target.value))}
                     className="w-full px-3 py-1.5 text-sm bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-1 focus:ring-forest text-charcoal font-mono tabular-nums"
@@ -231,12 +218,13 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                   {/* New Unit Cost */}
                   <div className="space-y-1.5">
                     <label htmlFor="newUnitCost" className="text-xs font-medium text-charcoal">
-                      New Cost / Unit
+                      New book cost (NGN)
                     </label>
                     <input
                       id="newUnitCost"
                       type="number"
-                      min="1"
+                      min="0.01"
+                      step="0.01"
                       value={newUnitCost}
                       onChange={(e) => setNewUnitCost(Number(e.target.value))}
                       className="w-full px-3 py-1.5 text-xs bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-1 focus:ring-forest text-charcoal font-mono tabular-nums"
@@ -246,12 +234,13 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                   {/* Reused Unit Cost */}
                   <div className="space-y-1.5">
                     <label htmlFor="reusedUnitCost" className="text-xs font-medium text-charcoal">
-                      Reuse Cost / Unit
+                      Reuse cost (NGN)
                     </label>
                     <input
                       id="reusedUnitCost"
                       type="number"
                       min="0"
+                      step="0.01"
                       value={reusedUnitCost}
                       onChange={(e) => setReusedUnitCost(Number(e.target.value))}
                       className="w-full px-3 py-1.5 text-xs bg-surface border border-whisper-rule rounded focus:outline-none focus:ring-1 focus:ring-forest text-charcoal font-mono tabular-nums"
@@ -264,6 +253,30 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
         </div>
 
         {/* Right Column: Comparative Analytical Results (7 cols) */}
+        {!calculation ? (
+          <div role="alert" className="lg:col-span-7 p-5 rounded border border-whisper-rule bg-surface text-sm">
+            Check your inputs. Counts must be nonnegative whole numbers, books per learner and new cost must be positive, and currency amounts must be within supported precision and size.
+          </div>
+        ) : (
+          <PlannerResults calculation={calculation} currency={currency} reuseSharePct={reuseSharePct} newSharePct={newSharePct} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PlannerResults({ calculation, currency, reuseSharePct, newSharePct }: {
+  calculation: ReturnType<typeof calculatePlannerScenarios>;
+  currency: string;
+  reuseSharePct: string;
+  newSharePct: string;
+}) {
+  const { newOnly, reuseOnly, mixed } = calculation.scenarios;
+  const targetLearners = calculation.inputs.targetLearners;
+  const equalReachBaselineCost = mixed.equalReachNewBaselineCost;
+  const equalReachSavings = mixed.costSavingsVsNewBaseline;
+  const purchasesAvoided = mixed.purchasesAvoided;
+  return (
         <div className="lg:col-span-7 space-y-6">
           {/* Circular Allocation Visual Breakdown */}
           <Card>
@@ -278,7 +291,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                 <Badge variant="complete">Optimized</Badge>
               </div>
               <CardDescription className="text-xs text-secondary-ink">
-                Prioritizes available stock refurbishment before drawing down budget for newly printed units.
+                Maximizes complete learner kits, then minimizes cost. Reuse is preferred when costs tie.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -303,10 +316,10 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
               </div>
 
               {/* Economic & Environmental Impact Highlights */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 pt-1">
                 <div className="p-3 rounded bg-[#EAF3EE] border border-[#BBDAC7]">
                   <span className="text-[11px] font-semibold text-forest uppercase tracking-wider block">
-                    Budget Saved
+                    Equal-reach savings
                   </span>
                   <div className="text-lg font-bold text-charcoal mt-0.5 font-mono tabular-nums">
                     {currency} {equalReachSavings.toLocaleString()}
@@ -321,7 +334,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                   <div className="text-lg font-bold text-charcoal mt-0.5 font-mono tabular-nums">
                     {purchasesAvoided.toLocaleString()}
                   </div>
-                  <span className="text-[10px] text-secondary-ink">books saved from production</span>
+                  <span className="text-[10px] text-secondary-ink">potential new purchases avoided</span>
                 </div>
 
                 <div className="p-3 rounded bg-surface border border-whisper-rule">
@@ -332,7 +345,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
                     {mixed.suppliedLearners.toLocaleString()}
                   </div>
                   <span className="text-[10px] text-secondary-ink">
-                    of {targetLearners.toLocaleString()} target ({((mixed.suppliedLearners / targetLearners) * 100).toFixed(0)}%)
+                    of {targetLearners.toLocaleString()} target ({targetLearners ? `${((mixed.suppliedLearners / targetLearners) * 100).toFixed(0)}%` : 'not applicable'})
                   </span>
                 </div>
               </div>
@@ -340,7 +353,7 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
           </Card>
 
           {/* Strategy Comparison Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
             {/* New-Only Strategy Card */}
             <div className="p-4 rounded border border-whisper-rule bg-surface space-y-2">
               <div className="flex items-center justify-between">
@@ -455,14 +468,12 @@ export function PlannerSimulator({ initialCountryCode }: PlannerSimulatorProps) 
           {/* Equal-Reach Methodological Note */}
           <div className="p-3.5 rounded bg-paper border border-whisper-rule text-xs text-secondary-ink space-y-1">
             <span className="font-semibold text-charcoal block">
-              Equal-Reach Comparison Methodology (docs/RESOURCE_PLANNER.md):
+              Why compare at equal coverage?
             </span>
             <p>
-              To provide a truthful economic appraisal, our baseline comparison computes the cost to reach exactly the same {mixed.suppliedLearners.toLocaleString()} learners purely via new procurement ({currency} {equalReachBaselineCost.toLocaleString()}). The net savings of {currency} {equalReachSavings.toLocaleString()} represents true resource efficiency under SDG 12, rather than an artifact of budget exhaustion.
+              To provide a truthful economic appraisal, our baseline comparison computes the cost to reach exactly the same {mixed.suppliedLearners.toLocaleString()} learners purely via new procurement ({currency} {equalReachBaselineCost.toLocaleString()}). The net savings of {currency} {equalReachSavings.toLocaleString()} is a hypothetical cost difference at equal coverage, not measured environmental impact.
             </p>
           </div>
         </div>
-      </div>
-    </div>
   );
 }

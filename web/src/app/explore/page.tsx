@@ -86,15 +86,15 @@ export default function ExplorePage() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-xs font-mono uppercase tracking-wider text-secondary-ink">
-                Indicator Atlas
+                Historical evidence
               </span>
-              <DataClassificationBadge kind="observed" year={2020} />
+              <DataClassificationBadge kind="observed" year={null} />
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-charcoal">
               Country Education Explorer
             </h1>
             <p className="text-sm text-secondary-ink mt-0.5">
-              Longitudinal educational indicator database covering {data.entities.length} entities with authentic observation years and provenance.
+              Search {data.entities.length} countries, territories and aggregate records. Compare available historical indicators, check their years and open a profile for details.
             </p>
           </div>
         </div>

@@ -53,13 +53,13 @@ export default function PrioritiesPage() {
               <span className="text-xs font-mono uppercase tracking-wider text-secondary-ink">
                 Decision Support
               </span>
-              <DataClassificationBadge kind="observed" year={2020} />
+              <DataClassificationBadge kind="observed" year={null} />
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-charcoal">
-              Intervention Priority Intelligence
+              Where education needs overlap
             </h1>
             <p className="text-sm text-secondary-ink mt-0.5">
-              Transparent multi-criteria need assessment separating complete comparable cohorts from provisional records.
+              Compare countries with all three required indicators. Incomplete evidence is shown separately. Scores are relative to the complete group, not probabilities or funding recommendations.
             </p>
           </div>
         </div>
