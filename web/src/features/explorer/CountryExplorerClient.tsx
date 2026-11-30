@@ -185,9 +185,9 @@ export function CountryExplorerClient({ entities }: CountryExplorerClientProps) 
           </TableHeader>
           <TableBody>
             {paginated.map((item) => {
-              const oosFormatted = formatIndicatorValue(item.oos.value, 'count');
-              const noFormalFormatted = formatIndicatorValue(item.noFormal.value, 'pct');
-              const laysFormatted = formatIndicatorValue(item.lays.value, 'years');
+              const oosFormatted = formatIndicatorValue(item.oos.value, 'persons');
+              const noFormalFormatted = formatIndicatorValue(item.noFormal.value, 'percent');
+              const laysFormatted = formatIndicatorValue(item.lays.value, 'years', 2);
 
               return (
                 <TableRow key={item.code} className="hover:bg-paper/60 transition-colors">
